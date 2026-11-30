@@ -1,4 +1,4 @@
-namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Commands.CreateUser
+namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Commands.AddUser
 {
     using System;
     using AwesomeAssertions;
@@ -7,23 +7,23 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Commands;
     using Xunit;
 
-    public sealed class CreateUserCommandValidatorTests
+    public sealed class AddUserCommandValidatorTests
     {
-        private readonly CreateUserCommandValidator validator;
+        private readonly AddUserCommandValidator validator;
 
-        public CreateUserCommandValidatorTests()
+        public AddUserCommandValidatorTests()
         {
-            this.validator = new CreateUserCommandValidator();
+            this.validator = new AddUserCommandValidator();
         }
 
         [Fact]
-        public void ValidateCreateUserCommand_WhenCommandIsValid_ShouldNotHaveError()
+        public void ValidateAddUserCommand_WhenCommandIsValid_ShouldNotHaveError()
         {
             // Arrange.
-            var createUserCommand = UserCommandUtils.CreateUserCommand();
+            var addUserCommand = UserCommandUtils.CreateAddUserCommand();
 
             // Act.
-            var validationResult = this.validator.Validate(createUserCommand);
+            var validationResult = this.validator.Validate(addUserCommand);
 
             // Assert.
             validationResult.IsValid.Should().BeTrue();
@@ -31,13 +31,13 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
         }
 
         [Fact]
-        public void ValidateCreateUserCommand_WhenUserIdIsEmpty_ShouldHaveAnError()
+        public void ValidateAddUserCommand_WhenUserIdIsEmpty_ShouldHaveAnError()
         {
             // Arrange.
-            var createUserCommand = new CreateUserCommand(Guid.Empty);
+            var addUserCommand = new AddUserCommand(Guid.Empty);
 
             // Act.
-            var validationResult = this.validator.Validate(createUserCommand);
+            var validationResult = this.validator.Validate(addUserCommand);
 
             // Assert.
             validationResult.IsValid.Should().BeFalse();

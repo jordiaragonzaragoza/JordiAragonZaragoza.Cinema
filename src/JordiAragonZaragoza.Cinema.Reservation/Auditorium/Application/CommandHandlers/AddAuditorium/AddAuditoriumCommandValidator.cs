@@ -1,11 +1,11 @@
-﻿namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.CreateAuditorium
+﻿namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.AddAuditorium
 {
     using FluentValidation;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.Contracts.Commands;
 
-    public sealed class CreateAuditoriumCommandValidator : AbstractValidator<CreateAuditoriumCommand>
+    public sealed class AddAuditoriumCommandValidator : AbstractValidator<AddAuditoriumCommand>
     {
-        public CreateAuditoriumCommandValidator()
+        public AddAuditoriumCommandValidator()
         {
             this.RuleFor(x => x.AuditoriumId)
               .NotEmpty().WithMessage("AuditoriumId is required.");

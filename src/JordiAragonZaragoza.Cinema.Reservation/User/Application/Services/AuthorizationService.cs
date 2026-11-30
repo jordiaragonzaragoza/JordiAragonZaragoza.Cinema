@@ -1,13 +1,13 @@
 namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
 {
     using System;
-    using System.Collections.ObjectModel;
-    using System.Linq;
+    using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
     using Ardalis.Result;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using Microsoft.Extensions.Logging;
+
     using ExecutionContext = JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces.ExecutionContext;
 
     public class AuthorizationService : IAuthorizationService
@@ -34,11 +34,11 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
         {
             ArgumentNullException.ThrowIfNull(scope);
 
-            var userAuthorization = await this.userAuthorizationResolver.ResolveAsync(userId, scope, cancellationToken);
-            if (userAuthorization is null)
+            var authorization = await this.userAuthorizationResolver.ResolveAsync(userId, scope, cancellationToken);
+            if (authorization is null)
             {
                 this.logger.LogWarning(
-                    "User with ID {UserId} not found for tenant {TenantId}, partition {PartitionId}, and cinema {DomainId}.",
+                    "User with ID {UserId} has no assignment covering tenant {TenantId}, partition {PartitionId}, and cinema {DomainId}.",
                     userId,
                     scope.TenantId,
                     scope.PartitionId,
@@ -50,16 +50,37 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
             return Result.Success();
         }
 
+        public Task<Result> AuthorizeSystemInitiatedAsync(CancellationToken cancellationToken = default)
+        {
+            var currentContext = this.executionContextService.CurrentContext;
+            if (currentContext is null)
+            {
+                return Task.FromResult(Result.Unauthorized("No execution context."));
+            }
+
+            // The executor type is set by the infrastructure (the API middleware always uses Service,
+            // the workers use Worker); it never comes from client input. The actor is irrelevant here:
+            // a reactor propagates the actor of the original event (usually a user).
+            if (currentContext.ExecutorType != ExecutorType.Worker)
+            {
+                this.logger.LogWarning(
+                    "Actor {ActorId} tried to run a system-initiated operation from executor {Executor} of type {ExecutorType}.",
+                    currentContext.ActorId,
+                    currentContext.Executor,
+                    currentContext.ExecutorType.Name);
+
+                return Task.FromResult(Result.Forbidden("Access denied."));
+            }
+
+            return Task.FromResult(Result.Success());
+        }
+
         public async Task<Result> AuthorizeAsync(
-            ReadOnlyCollection<string> requiredRoles,
-            ReadOnlyCollection<string> requiredPermissions,
-            ReadOnlyCollection<string> requiredPolicies,
+            IReadOnlyCollection<AuthorizationRequirement> requirements,
             Guid? resourceId,
             CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(requiredRoles);
-            ArgumentNullException.ThrowIfNull(requiredPermissions);
-            ArgumentNullException.ThrowIfNull(requiredPolicies);
+            ArgumentNullException.ThrowIfNull(requirements);
 
             var currentContext = this.executionContextService.CurrentContext;
             if (currentContext is null)
@@ -72,9 +93,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
                 var t when t == ActorType.User
                     => await this.AuthorizeUserAsync(
                         currentContext,
-                        requiredRoles,
-                        requiredPermissions,
-                        requiredPolicies,
+                        requirements,
                         resourceId,
                         cancellationToken),
 
@@ -101,22 +120,20 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
 
         private async Task<Result> AuthorizeUserAsync(
             ExecutionContext currentContext,
-            ReadOnlyCollection<string> requiredRoles,
-            ReadOnlyCollection<string> requiredPermissions,
-            ReadOnlyCollection<string> requiredPolicies,
+            IReadOnlyCollection<AuthorizationRequirement> requirements,
             Guid? resourceId,
             CancellationToken cancellationToken)
         {
             var userId = currentContext.GetUserActorId();
             var scopeContext = currentContext.ScopeContext;
 
-            var userAuthorization = await this.userAuthorizationResolver.ResolveAsync(
+            var authorization = await this.userAuthorizationResolver.ResolveAsync(
                 userId, scopeContext, cancellationToken);
 
-            if (userAuthorization is null)
+            if (authorization is null)
             {
                 this.logger.LogWarning(
-                    "User with ID {UserId} not found for tenant {TenantId}, partition {PartitionId}, and cinema {DomainId}.",
+                    "User with ID {UserId} has no assignment covering tenant {TenantId}, partition {PartitionId}, and cinema {DomainId}.",
                     userId,
                     scopeContext.TenantId,
                     scopeContext.PartitionId,
@@ -125,42 +142,83 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
                 return Result.Forbidden("Access denied.");
             }
 
-            if (requiredPermissions.Except(userAuthorization.Permissions.Select(p => p.Value)).Any())
+            // One requirement per [Authorize] attribute: all of them must be satisfied (AND).
+            foreach (var requirement in requirements)
+            {
+                var result = await this.EvaluateRequirementAsync(
+                    userId,
+                    scopeContext,
+                    authorization,
+                    requirement,
+                    resourceId,
+                    cancellationToken);
+
+                if (!result.IsSuccess)
+                {
+                    return result;
+                }
+            }
+
+            return Result.Success();
+        }
+
+        private async Task<Result> EvaluateRequirementAsync(
+            Guid userId,
+            ScopeContext scopeContext,
+            EffectiveAuthorization authorization,
+            AuthorizationRequirement requirement,
+            Guid? resourceId,
+            CancellationToken cancellationToken)
+        {
+            // Inside one requirement: ALL permissions, ANY of the roles, ALL policies.
+            var missingPermissions = requirement.GetMissingPermissions(authorization.Permissions);
+            if (missingPermissions.Count > 0)
             {
                 this.logger.LogWarning(
-                    "User with ID {UserId} tenant {TenantId}, partition {PartitionId}, and cinema {DomainId} is missing required permissions {RequiredPermissions} for taking this action.",
+                    "User with ID {UserId} tenant {TenantId}, partition {PartitionId}, and cinema {DomainId} is missing required permissions for taking this action: {MissingPermissions}.",
                     userId,
                     scopeContext.TenantId,
                     scopeContext.PartitionId,
                     scopeContext.DomainId,
-                    string.Join(", ", requiredPermissions));
+                    string.Join(", ", missingPermissions));
 
                 return Result.Forbidden("Access denied.");
             }
 
-            if (requiredRoles.Except(userAuthorization.Roles.Select(r => r.Value)).Any())
+            if (!requirement.IsRoleRequirementSatisfied(authorization.Roles))
             {
                 this.logger.LogWarning(
-                    "User with ID {UserId} tenant {TenantId}, partition {PartitionId}, and cinema {DomainId} is missing required roles {RequiredRoles} for taking this action.",
+                    "User with ID {UserId} tenant {TenantId}, partition {PartitionId}, and cinema {DomainId} holds none of the roles accepted for taking this action: {AcceptedRoles}.",
                     userId,
                     scopeContext.TenantId,
                     scopeContext.PartitionId,
                     scopeContext.DomainId,
-                    string.Join(", ", requiredRoles));
+                    string.Join(", ", requirement.AnyOfRoles));
 
                 return Result.Forbidden("Access denied.");
             }
 
-            var currentUserRoles = userAuthorization.Roles.Select(r => r.Value).ToList();
-            var currentUserPermissions = userAuthorization.Permissions.Select(p => p.Value).ToList();
-
-            foreach (var policy in requiredPolicies)
+            foreach (var policy in requirement.AllOfPolicies)
             {
                 var policyResult = await this.policyEnforcer.AuthorizeAsync(
-                    policy, userId, currentUserRoles, currentUserPermissions, resourceId, cancellationToken);
+                    policy,
+                    userId,
+                    authorization.Roles,
+                    authorization.Permissions,
+                    resourceId,
+                    cancellationToken);
 
                 if (!policyResult.IsSuccess)
                 {
+                    this.logger.LogWarning(
+                        "Policy {Policy} denied user with ID {UserId} on tenant {TenantId}, partition {PartitionId}, and cinema {DomainId} with status {Status}.",
+                        policy,
+                        userId,
+                        scopeContext.TenantId,
+                        scopeContext.PartitionId,
+                        scopeContext.DomainId,
+                        policyResult.Status);
+
                     return policyResult;
                 }
             }

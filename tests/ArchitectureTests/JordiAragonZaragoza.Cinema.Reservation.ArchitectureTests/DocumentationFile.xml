@@ -4,5 +4,13 @@
         <name>JordiAragonZaragoza.Cinema.Reservation.ArchitectureTests</name>
     </assembly>
     <members>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.ArchitectureTests.Application.AuthorizationTests">
+            <summary>
+            Keeps the strings used in [Authorize] consistent with the declared constants and policies,
+            and guarantees that every command declares how it is authorized.
+            These tests would be vacuous if the assemblies were not loaded or the constant classes not
+            detected, so each one also asserts that it actually found something to check.
+            </summary>
+        </member>
     </members>
 </doc>

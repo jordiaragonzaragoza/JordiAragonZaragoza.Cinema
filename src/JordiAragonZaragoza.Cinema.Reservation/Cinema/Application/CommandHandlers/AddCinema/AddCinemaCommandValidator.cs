@@ -3,9 +3,9 @@
     using FluentValidation;
     using JordiAragonZaragoza.Cinema.Reservation.Cinema.Application.Contracts.Commands;
 
-    public sealed class CreateCinemaCommandValidator : AbstractValidator<CreateCinemaCommand>
+    public sealed class AddCinemaCommandValidator : AbstractValidator<AddCinemaCommand>
     {
-        public CreateCinemaCommandValidator()
+        public AddCinemaCommandValidator()
         {
             this.RuleFor(x => x.CinemaId)
               .NotEmpty().WithMessage("CinemaId is required.");

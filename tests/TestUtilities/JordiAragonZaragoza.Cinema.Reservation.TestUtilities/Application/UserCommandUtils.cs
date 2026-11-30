@@ -1,7 +1,6 @@
 namespace JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Application
 {
     using System;
-    using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts;
     using JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Commands;
 
@@ -11,7 +10,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Application
 
         private static readonly string[] Permissions = [];
 
-        public static CreateUserCommand CreateUserCommand()
+        public static AddUserCommand CreateAddUserCommand()
             => new(Guid.CreateVersion7());
 
         public static GrantUserCommand CreateGrantUserCommand()
@@ -55,7 +54,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Application
                 TenantId: Guid.CreateVersion7(),
                 PartitionId: Guid.CreateVersion7(),
                 CinemaId: Guid.CreateVersion7(),
-                Permission: ShowtimePermisions.ScheduleShowtime);
+                Permission: Showtime.Application.Contracts.ShowtimePermissions.ScheduleShowtime);
 
         public static RemovePermissionCommand CreateRemovePermissionCommand()
             => new(
@@ -63,6 +62,6 @@ namespace JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Application
                 TenantId: Guid.CreateVersion7(),
                 PartitionId: Guid.CreateVersion7(),
                 CinemaId: Guid.CreateVersion7(),
-                Permission: ShowtimePermisions.GetShowtimes);
+                Permission: Showtime.Application.Contracts.ShowtimePermissions.GetShowtimes);
     }
 }

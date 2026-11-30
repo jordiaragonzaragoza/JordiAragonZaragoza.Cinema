@@ -22,7 +22,7 @@
         }
 
         [Fact]
-        public async Task GetAllUsers_WhenHavingValidUrl_ShouldReturnThreeUsers()
+        public async Task GetAllUsers_WhenHavingValidUrl_ShouldReturnFourteenUsers()
         {
             // Arrange
             var url = $"{Routes.ApiBase}{UserRoutes.GetUsers}";
@@ -32,7 +32,7 @@
 
             // Assert
             response.Should().NotBeNull();
-            response.Items.Should().HaveCount(3);
+            response.Items.Should().HaveCount(14);
         }
     }
 }

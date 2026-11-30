@@ -1,7 +1,7 @@
 namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers
 {
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.CancelShowtimeInAuditorium;
-    using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.CreateAuditorium;
+    using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.AddAuditorium;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.EndShowtimeInAuditorium;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.RemoveAuditorium;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.ScheduleShowtimeInAuditorium;
@@ -13,7 +13,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandH
     {
         public static IServiceCollection AddAuditoriumCommandHandlers(this IServiceCollection services)
         {
-            services.AddCommandHandler<CreateAuditoriumCommand, CreateAuditoriumCommandHandler>();
+            services.AddCommandHandler<AddAuditoriumCommand, AddAuditoriumCommandHandler>();
             services.AddCommandHandler<RemoveAuditoriumCommand, RemoveAuditoriumCommandHandler>();
             services.AddCommandHandler<ScheduleShowtimeInAuditoriumCommand, ScheduleShowtimeInAuditoriumCommandHandler>();
             services.AddCommandHandler<CancelShowtimeInAuditoriumCommand, CancelShowtimeInAuditoriumCommandHandler>();

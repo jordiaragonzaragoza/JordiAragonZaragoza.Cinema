@@ -22,6 +22,7 @@
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.Projectors;
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.QueryHandlers;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers;
+    using JordiAragonZaragoza.Cinema.Reservation.User.Application.Policies;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Projectors;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.QueryHandlers;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Services;
@@ -37,6 +38,7 @@
             services.AddScoped<UserAuthorizationResolver>();
             services.AddScoped<IAuthorizationService, AuthorizationService>();
             services.AddScoped<IAuthorizationPolicy, ReservationOwnerOrAdminPolicy>();
+            services.AddScoped<IAuthorizationPolicy, UserNotSelfPolicy>();
 
             return services;
         }

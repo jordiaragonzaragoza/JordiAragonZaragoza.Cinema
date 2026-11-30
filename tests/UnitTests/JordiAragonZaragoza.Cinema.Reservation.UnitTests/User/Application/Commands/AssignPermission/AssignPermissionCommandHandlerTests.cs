@@ -72,7 +72,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
                 new PartitionId(assignPermissionCommand.PartitionId!.Value),
                 new CinemaId(assignPermissionCommand.CinemaId!.Value));
 
-            existingUser.GrantUser(scope, [], new List<Permission> { Permission.Create(ShowtimePermisions.GetShowtimes) });
+            existingUser.GrantUser(scope, [], new List<Permission> { Permission.Create(ShowtimePermissions.GetShowtimes) });
 
             this.mockUserRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
                 .Returns(existingUser);

@@ -1,7 +1,9 @@
 ﻿namespace JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.Contracts.Commands
 {
     using System;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    public sealed record class CreateTenantCommand(Guid TenantId) : ICommand;
+    [SystemInitiated]
+    public sealed record class AddTenantCommand(Guid TenantId) : ICommand;
 }

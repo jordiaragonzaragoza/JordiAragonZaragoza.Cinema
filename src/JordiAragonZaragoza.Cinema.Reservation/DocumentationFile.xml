@@ -4,6 +4,30 @@
         <name>JordiAragonZaragoza.Cinema.Reservation</name>
     </assembly>
     <members>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Policies.ReservationOwnerOrAdmin">
+            <summary>The user owns the reservation (resource) or is an Admin.</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Policies.UserNotSelf">
+            <summary>The target user (resource) is not the current user: nobody removes or revokes themselves.</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Admin">
+            <summary>Administration of users and access, and destructive operations.</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Manager">
+            <summary>Cinema operations: showtime lifecycle (schedule, cancel, end).</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Customer">
+            <summary>Moviegoer: reserves and purchases seats and manages their own reservations.</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Viewer">
+            <summary>Read-only access.</summary>
+        </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Compliance">
+            <summary>
+            Compliance / data protection officer. Required TOGETHER with <see cref="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Admin"/>
+            for irreversible operations on personal data (removing a user).
+            </summary>
+        </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.Common.Infrastructure.EntityFramework.Projections.Migrations.InitialReadModelMigration">
             <inheritdoc />
         </member>
@@ -46,71 +70,106 @@
             <param name="domainId">The cinema identifier (optional).</param>
             <returns>True if this authorization matches the given scope, false otherwise.</returns>
         </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.Policies.UserNotSelfPolicy">
+            <summary>
+            Passes when the resource (the target user) is NOT the current user.
+            Prevents a user from removing or revoking themselves (e.g. an Admin locking themselves out).
+            Needs no read model: the resourceId is the target user id.
+            </summary>
+        </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.QueryHandlers.GetUserAuthorizations.GetUserAuthorizationCachedSpecification">
             <summary>
             Resolves the EXACT scope-level row for a given (userId, tenantId, partitionId, cinemaId).
             Used by event projectors to locate the precise assignment row that a domain
             event refers to. Does NOT apply scope hierarchy — an event with a specific
             scope must only ever mutate the row matching that exact scope.
+            A null partition or cinema in the query means "the row whose partition or cinema is null"
+            (e.g. a tenant-level assignment), NOT "any partition or cinema".
             </summary>
         </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.QueryHandlers.GetUserAuthorizations.GetUserAuthorizationsCandidatesCachedSpecification">
             <summary>
-            Resolves ALL assignment rows for a user within a tenant — across every scope
-            level (tenant-only, partition-only, cinema-specific). Used by AuthorizationService
-            to apply UserAuthorizationReadModel.Matches and select the row whose hierarchy
-            covers the requested scope, mirroring User.GetRolesFor's in-memory resolution.
+            Loads ALL assignment rows of a user within a tenant, across every scope level
+            (tenant-wide, partition, cinema). It does not filter by the requested scope:
+            UserAuthorizationResolver applies UserAuthorizationReadModel.Matches in memory and
+            merges (union) every row that covers the requested scope, the same additive
+            semantics as User.GetRolesFor / User.GetPermissionsFor.
             </summary>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.EffectiveAuthorization">
+            <summary>
+            The roles and permissions a user effectively holds for a concrete scope
+            (tenant, partition, cinema). It is the UNION of the roles and permissions of every
+            assignment whose scope covers the requested one (additive semantics), so granting
+            something at a narrower level never removes what was granted at a broader level.
+            </summary>
+            <param name="Roles">Union of the roles of all the matching assignments.</param>
+            <param name="Permissions">Union of the permissions of all the matching assignments.</param>
+        </member>
+        <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.EffectiveAuthorization.#ctor(System.Collections.Generic.IReadOnlySet{System.String},System.Collections.Generic.IReadOnlySet{System.String})">
+            <summary>
+            The roles and permissions a user effectively holds for a concrete scope
+            (tenant, partition, cinema). It is the UNION of the roles and permissions of every
+            assignment whose scope covers the requested one (additive semantics), so granting
+            something at a narrower level never removes what was granted at a broader level.
+            </summary>
+            <param name="Roles">Union of the roles of all the matching assignments.</param>
+            <param name="Permissions">Union of the permissions of all the matching assignments.</param>
+        </member>
+        <member name="P:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.EffectiveAuthorization.Roles">
+            <summary>Union of the roles of all the matching assignments.</summary>
+        </member>
+        <member name="P:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.EffectiveAuthorization.Permissions">
+            <summary>Union of the permissions of all the matching assignments.</summary>
+        </member>
+        <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.UserAuthorizationResolver.Resolve(System.Collections.Generic.IEnumerable{JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.ReadModels.UserAuthorizationReadModel},JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces.ScopeContext)">
+            <summary>
+            Pure resolution logic (no I/O): merges the assignments that cover the requested scope.
+            An assignment covers a scope when its tenant is equal and each of its non-null
+            levels (partition, cinema) is equal to the requested one; a null level means "all".
+            A narrower assignment never applies to a broader request.
+            </summary>
+            <param name="candidates">The assignment rows of a user (any scope level).</param>
+            <param name="scope">The requested scope.</param>
+            <returns>The effective authorization, or null when no assignment covers the scope.</returns>
         </member>
         <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.UserAuthorizationResolver.ResolveAsync(System.Guid,JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces.ScopeContext,System.Threading.CancellationToken)">
             <summary>
-            Resolves the single assignment whose scope hierarchy covers the requested
-            (tenantId, partitionId, cinemaId), using UserAuthorizationReadModel.Matches
-            for the same Cinema > Partition > Tenant specificity rule the domain applies
-            in User.GetRolesFor. A user is expected to have at most one matching
-            assignment per concrete scope; if a user has multiple overlapping assignments
-            (e.g. Tenant-level AND Cinema-level), the most specific one is preferred.
+            Resolves what the user can do in the requested scope, with ADDITIVE semantics:
+            the roles and permissions of every assignment that covers the requested
+            (tenantId, partitionId, cinemaId) are merged (union). This is the same semantics
+            as User.GetRolesFor / User.GetPermissionsFor in the domain.
             </summary>
             <param name="userId">The ID of the user for whom to resolve authorization.</param>
             <param name="scope">The scope context (tenant, partition, cinema) for which to resolve authorization.</param>
             <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
-            <returns>The resolved UserAuthorizationReadModel if found; otherwise, null.</returns>
+            <returns>
+            The effective authorization, or null when the user has no assignment covering the scope.
+            </returns>
         </member>
         <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Domain.User.GetRolesFor(JordiAragonZaragoza.Cinema.Reservation.Tenant.Domain.TenantId,JordiAragonZaragoza.Cinema.Reservation.Partition.Domain.PartitionId,JordiAragonZaragoza.Cinema.Reservation.Cinema.Domain.CinemaId)">
-             <summary>
-             Returns the UNION of roles across all assignments whose scope matches
-             the given hierarchy — additive semantics. This reflects the full state
-             of the aggregate and is intended for domain-internal use (invariants,
-             future business rules) and unit testing of the User aggregate in isolation.
-            
-             This is NOT used by the runtime authorization check. AuthorizationService
-             resolves authorization against the projected UserAuthorizationReadModel
-             via UserAuthorizationResolver, which intentionally selects only the MOST
-             SPECIFIC matching assignment (exclusive semantics) for performance and
-             simplicity. Do not assume these two paths return equivalent results.
-             </summary>
-             <param name="tenantId">The tenant identifier.</param>
-             <param name="partitionId">The partition identifier (optional).</param>
-             <param name="cinemaId">The cinema identifier (optional).</param>
-             <returns>A collection of roles that the user has for the given scope.</returns>
+            <summary>
+            Returns the UNION of roles (permissions) across all assignments whose scope matches
+            the given hierarchy (additive semantics). Runtime authorization applies the same semantics
+            over the projected UserAuthorizationReadModel (UserAuthorizationResolver.Resolve);
+            both must stay equivalent.
+            </summary>
+            <param name="tenantId">The tenant identifier.</param>
+            <param name="partitionId">The partition identifier (optional).</param>
+            <param name="cinemaId">The cinema identifier (optional).</param>
+            <returns>A collection of roles that the user has for the given scope.</returns>
         </member>
         <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Domain.User.GetPermissionsFor(JordiAragonZaragoza.Cinema.Reservation.Tenant.Domain.TenantId,JordiAragonZaragoza.Cinema.Reservation.Partition.Domain.PartitionId,JordiAragonZaragoza.Cinema.Reservation.Cinema.Domain.CinemaId)">
-             <summary>
-             Returns the UNION of permissions across all assignments whose scope matches
-             the given hierarchy — additive semantics. This reflects the full state
-             of the aggregate and is intended for domain-internal use (invariants,
-             future business rules) and unit testing of the User aggregate in isolation.
-            
-             This is NOT used by the runtime authorization check. AuthorizationService
-             resolves authorization against the projected UserAuthorizationReadModel
-             via UserAuthorizationResolver, which intentionally selects only the MOST
-             SPECIFIC matching assignment (exclusive semantics) for performance and
-             simplicity. Do not assume these two paths return equivalent results.
-             </summary>
-             <param name="tenantId">The tenant identifier.</param>
-             <param name="partitionId">The partition identifier (optional).</param>
-             <param name="cinemaId">The cinema identifier (optional).</param>
-             <returns>A collection of permissions that the user has for the given scope.</returns>
+            <summary>
+            Returns the UNION of roles (permissions) across all assignments whose scope matches
+            the given hierarchy (additive semantics). Runtime authorization applies the same semantics
+            over the projected UserAuthorizationReadModel (UserAuthorizationResolver.Resolve);
+            both must stay equivalent.
+            </summary>
+            <param name="tenantId">The tenant identifier.</param>
+            <param name="partitionId">The partition identifier (optional).</param>
+            <param name="cinemaId">The cinema identifier (optional).</param>
+            <returns>A collection of permissions that the user has for the given scope.</returns>
         </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Infrastructure.EntityFramework.Projections.UserAuthorizationReadModelConfiguration">
             <summary>

@@ -74,8 +74,8 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
 
             var permissions = new List<Permission>
             {
-                Permission.Create(ShowtimePermisions.GetShowtimes),
-                Permission.Create(ShowtimePermisions.ScheduleShowtime),
+                Permission.Create(ShowtimePermissions.GetShowtimes),
+                Permission.Create(ShowtimePermissions.ScheduleShowtime),
             };
 
             existingUser.GrantUser(scope, [], permissions);

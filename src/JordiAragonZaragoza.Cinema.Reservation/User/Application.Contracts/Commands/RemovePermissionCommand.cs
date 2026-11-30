@@ -1,8 +1,14 @@
 namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Commands
 {
     using System;
+    using JordiAragonZaragoza.Cinema.Reservation.Common.Application;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
+    // Admin AND permission.
+    [Authorize(
+        Roles = Roles.Admin,
+        Permissions = UserPermissions.RemovePermission)]
     public sealed record class RemovePermissionCommand(
         Guid UserId,
         Guid TenantId,

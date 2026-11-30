@@ -4,7 +4,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandler
     using JordiAragonZaragoza.SharedKernel.Application.Handlers;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Commands;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.RemoveUser;
-    using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.CreateUser;
+    using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.AddUser;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.GrantUser;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.RevokeUser;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandlers.AssignRole;
@@ -16,7 +16,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.CommandHandler
     {
         public static IServiceCollection AddUserCommandHandlers(this IServiceCollection services)
         {
-            services.AddCommandHandler<CreateUserCommand, CreateUserCommandHandler>();
+            services.AddCommandHandler<AddUserCommand, AddUserCommandHandler>();
             services.AddCommandHandler<RemoveUserCommand, RemoveUserCommandHandler>();
             services.AddCommandHandler<GrantUserCommand, GrantUserCommandHandler>();
             services.AddCommandHandler<RevokeUserCommand, RevokeUserCommandHandler>();

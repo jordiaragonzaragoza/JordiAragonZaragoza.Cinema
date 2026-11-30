@@ -4,6 +4,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
     using System.Linq;
+    using System.Reflection;
     using System.Threading;
     using System.Threading.Tasks;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.Contracts.ReadModels;
@@ -16,10 +17,12 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
     using JordiAragonZaragoza.Cinema.Reservation.Movie.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.Partition.Application.Contracts.ReadModels;
     using JordiAragonZaragoza.Cinema.Reservation.Partition.Domain;
+    using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.ReadModels;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.Contracts.ReadModels;
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Domain;
+    using JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts;
     using JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.ReadModels;
     using JordiAragonZaragoza.Cinema.Reservation.User.Domain;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts;
@@ -32,10 +35,25 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
     /// between populations. Identifiers are stable and exposed through <see cref="SeedValues"/>.
     /// Use ONE instance per population: the read models receive their Scope when populated
     /// and EF Core tracks them.
+    /// <para>
+    /// Authorization scenarios (all assignments are at the example cinema scope, so the same
+    /// aggregates feed the event store and the authorization read models):
+    /// <list type="bullet">
+    /// <item><description>ExampleUserWithAdminRole: [Admin, Compliance] + every permission. Superuser used by the tests and the system-tests identity.</description></item>
+    /// <item><description>ExampleUserWithAdminRoleOnly: [Admin] + every permission. Denied only where Compliance is also required (AND of roles).</description></item>
+    /// <item><description>ExampleUserWithManagerRole: [Manager] + showtime lifecycle permissions. Allowed through the OR of roles, denied on user administration.</description></item>
+    /// <item><description>ExampleUserWithManagerRoleOnly: [Manager] and no permission. The role alone is not enough.</description></item>
+    /// <item><description>ExampleUserWithCustomerRole: [Customer] + reservation permissions, but not the owner of the example reservation. Denied by the owner policy.</description></item>
+    /// <item><description>ExampleUserWithReservation: [Customer] + reservation permissions, owner of the example reservation.</description></item>
+    /// <item><description>ExampleUserWithViewerRole: [Viewer] + read permissions. Denied on every command.</description></item>
+    /// </list>
+    /// The remaining ExampleUserToBe... users have no assignment on purpose.
+    /// </para>
     /// </summary>
     public sealed class SeedData
     {
         private readonly DateTimeOffset now;
+        private readonly List<SeedAuthorizationGrant> authorizationGrants = [];
 
         public SeedData()
             : this(TimeProvider.System)
@@ -102,6 +120,26 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
                 id: new UserId(SeedValues.ExampleUserWithAdminRoleId));
             this.ExampleUserReadModelWithAdminRole = new(this.ExampleUserWithAdminRole.Id);
 
+            this.ExampleUserWithAdminRoleOnly = User.Create(
+                id: new UserId(SeedValues.ExampleUserWithAdminRoleOnlyId));
+            this.ExampleUserReadModelWithAdminRoleOnly = new(this.ExampleUserWithAdminRoleOnly.Id);
+
+            this.ExampleUserWithManagerRole = User.Create(
+                id: new UserId(SeedValues.ExampleUserWithManagerRoleId));
+            this.ExampleUserReadModelWithManagerRole = new(this.ExampleUserWithManagerRole.Id);
+
+            this.ExampleUserWithManagerRoleOnly = User.Create(
+                id: new UserId(SeedValues.ExampleUserWithManagerRoleOnlyId));
+            this.ExampleUserReadModelWithManagerRoleOnly = new(this.ExampleUserWithManagerRoleOnly.Id);
+
+            this.ExampleUserWithViewerRole = User.Create(
+                id: new UserId(SeedValues.ExampleUserWithViewerRoleId));
+            this.ExampleUserReadModelWithViewerRole = new(this.ExampleUserWithViewerRole.Id);
+
+            this.ExampleUserWithCustomerRole = User.Create(
+                id: new UserId(SeedValues.ExampleUserWithCustomerRoleId));
+            this.ExampleUserReadModelWithCustomerRole = new(this.ExampleUserWithCustomerRole.Id);
+
             this.ExampleUserToBeGranted = User.Create(
                 id: new UserId(SeedValues.ExampleUserToBeGrantedId));
             this.ExampleUserReadModelToBeGranted = new(this.ExampleUserToBeGranted.Id);
@@ -152,10 +190,35 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
 
             // Aggregate state changes happen here, once per instance,
             // so the population methods only register what is already built.
-            this.ExampleUserWithAdminRole.GrantUser(
-                Scope.Create(this.ExampleTenant.Id, this.ExamplePartition.Id, this.ExampleCinema.Id),
-                new[] { Role.Create(Roles.Admin) },
-                []);
+            string[] customerPermissions =
+            [
+                ShowtimePermissions.ReserveSeats,
+                ShowtimePermissions.CancelReservation,
+            ];
+
+            string[] managerPermissions =
+            [
+                ShowtimePermissions.ScheduleShowtime,
+                ShowtimePermissions.Cancel,
+                ShowtimePermissions.End,
+            ];
+
+            string[] viewerPermissions =
+            [
+                ShowtimePermissions.GetShowtime,
+                ShowtimePermissions.GetShowtimes,
+                ShowtimePermissions.GetAvailableSeats,
+            ];
+
+            var allPermissions = GetAllPermissions();
+
+            this.Grant(this.ExampleUserWithAdminRole, [Roles.Admin, Roles.Compliance], allPermissions);
+            this.Grant(this.ExampleUserWithAdminRoleOnly, [Roles.Admin], allPermissions);
+            this.Grant(this.ExampleUserWithManagerRole, [Roles.Manager], managerPermissions);
+            this.Grant(this.ExampleUserWithManagerRoleOnly, [Roles.Manager], []);
+            this.Grant(this.ExampleUserWithViewerRole, [Roles.Viewer], viewerPermissions);
+            this.Grant(this.ExampleUserWithCustomerRole, [Roles.Customer], customerPermissions);
+            this.Grant(this.ExampleUserWithReservation, [Roles.Customer], customerPermissions);
 
             this.ExampleShowtime.ReserveSeats(
                 this.ExampleReservation.Id,
@@ -195,6 +258,26 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
         public User ExampleUserWithAdminRole { get; }
 
         public UserReadModel ExampleUserReadModelWithAdminRole { get; }
+
+        public User ExampleUserWithAdminRoleOnly { get; }
+
+        public UserReadModel ExampleUserReadModelWithAdminRoleOnly { get; }
+
+        public User ExampleUserWithManagerRole { get; }
+
+        public UserReadModel ExampleUserReadModelWithManagerRole { get; }
+
+        public User ExampleUserWithManagerRoleOnly { get; }
+
+        public UserReadModel ExampleUserReadModelWithManagerRoleOnly { get; }
+
+        public User ExampleUserWithViewerRole { get; }
+
+        public UserReadModel ExampleUserReadModelWithViewerRole { get; }
+
+        public User ExampleUserWithCustomerRole { get; }
+
+        public UserReadModel ExampleUserReadModelWithCustomerRole { get; }
 
         public User ExampleUserToBeGranted { get; }
 
@@ -261,18 +344,10 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
 
         public UserAuthorizationReadModel ExampleUserAuthorizationReadModelWithAdminRole()
         {
-            var userAuthorization = new UserAuthorizationReadModel(this.ExampleUserWithAdminRole.Id)
-            {
-                UserId = this.ExampleUserWithAdminRole.Id,
-                TenantId = this.ExampleTenant.Id,
-                PartitionId = this.ExamplePartition.Id,
-                DomainId = this.ExampleCinema.Id,
-            };
+            Guid adminId = this.ExampleUserWithAdminRole.Id;
 
-            userAuthorization.Roles.Add(
-                    new RoleReadModel(Guid.CreateVersion7(), Roles.Admin));
-
-            return userAuthorization;
+            return CreateUserAuthorizationReadModel(
+                this.authorizationGrants.Single(grant => grant.UserId == adminId));
         }
 
         public void PopulateReadModelTestData(ReservationReadModelContext context)
@@ -294,18 +369,37 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
             this.ExampleAuditoriumReadModel.Scope = NewScope();
             context.Auditoriums.Add(this.ExampleAuditoriumReadModel);
 
-            this.ExampleUserReadModelWithAdminRole.Scope = NewScope();
-            context.Users.Add(this.ExampleUserReadModelWithAdminRole);
+            UserReadModel[] userReadModels =
+            [
+                this.ExampleUserReadModelToBeAssignedAsViewerRole,
+                this.ExampleUserReadModelToBeRevoked,
+                this.ExampleUserReadModelToBeRemovedAsViewerRole,
+                this.ExampleUserReadModelToBeAssignedScheduleShowtimePermission,
+                this.ExampleUserReadModelToBeRemovedScheduleShowtimePermission,
+                this.ExampleUserReadModelToBeGranted,
+                this.ExampleUserReadModelWithAdminRole,
+                this.ExampleUserReadModelWithAdminRoleOnly,
+                this.ExampleUserReadModelWithManagerRole,
+                this.ExampleUserReadModelWithManagerRoleOnly,
+                this.ExampleUserReadModelWithViewerRole,
+                this.ExampleUserReadModelWithCustomerRole,
+                this.ExampleUserReadModelWithReservation,
+                this.ExampleUserReadModel,
+            ];
 
-            this.ExampleUserReadModelWithReservation.Scope = NewScope();
-            context.Users.Add(this.ExampleUserReadModelWithReservation);
+            foreach (var userReadModel in userReadModels)
+            {
+                userReadModel.Scope = NewScope();
+                context.Users.Add(userReadModel);
+            }
 
-            this.ExampleUserReadModel.Scope = NewScope();
-            context.Users.Add(this.ExampleUserReadModel);
-
-            var exampleUserAuthorizationReadModelWithAdminRole = this.ExampleUserAuthorizationReadModelWithAdminRole();
-            exampleUserAuthorizationReadModelWithAdminRole.Scope = NewScope();
-            context.UsersAuthorizations.Add(exampleUserAuthorizationReadModelWithAdminRole);
+            // One assignment row per seeded grant, built from the same roles and permissions
+            // that were granted to the aggregates.
+            foreach (var userAuthorization in this.authorizationGrants.Select(CreateUserAuthorizationReadModel))
+            {
+                userAuthorization.Scope = NewScope();
+                context.UsersAuthorizations.Add(userAuthorization);
+            }
 
             this.SystemTenantReadModel.Scope = NewScope();
             context.Tenants.Add(this.SystemTenantReadModel);
@@ -349,12 +443,13 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
                 return;
             }
 
-            eventStore.AppendChanges<Movie, MovieId>(this.ExampleMovie);
-            eventStore.AppendChanges<Auditorium, AuditoriumId>(this.ExampleAuditorium);
-            eventStore.AppendChanges<Partition, PartitionId>(this.ExamplePartition);
             eventStore.AppendChanges<Tenant, TenantId>(this.SystemTenant);
             eventStore.AppendChanges<Tenant, TenantId>(this.ExampleTenant);
+            eventStore.AppendChanges<Partition, PartitionId>(this.ExamplePartition);
+            eventStore.AppendChanges<Movie, MovieId>(this.ExampleMovie);
             eventStore.AppendChanges<Cinema, CinemaId>(this.ExampleCinema);
+            eventStore.AppendChanges<Auditorium, AuditoriumId>(this.ExampleAuditorium);
+            eventStore.AppendChanges<Showtime, ShowtimeId>(this.ExampleShowtime);
 
             eventStore.AppendChanges<User, UserId>(this.ExampleUserToBeAssignedAsViewerRole);
             eventStore.AppendChanges<User, UserId>(this.ExampleUserToBeRevoked);
@@ -363,12 +458,59 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
             eventStore.AppendChanges<User, UserId>(this.ExampleUserToBeRemovedScheduleShowtimePermission);
             eventStore.AppendChanges<User, UserId>(this.ExampleUserToBeGranted);
             eventStore.AppendChanges<User, UserId>(this.ExampleUserWithAdminRole);
+            eventStore.AppendChanges<User, UserId>(this.ExampleUserWithAdminRoleOnly);
+            eventStore.AppendChanges<User, UserId>(this.ExampleUserWithManagerRole);
+            eventStore.AppendChanges<User, UserId>(this.ExampleUserWithManagerRoleOnly);
+            eventStore.AppendChanges<User, UserId>(this.ExampleUserWithViewerRole);
+            eventStore.AppendChanges<User, UserId>(this.ExampleUserWithCustomerRole);
             eventStore.AppendChanges<User, UserId>(this.ExampleUserWithReservation);
             eventStore.AppendChanges<User, UserId>(this.ExampleUser);
 
-            eventStore.AppendChanges<Showtime, ShowtimeId>(this.ExampleShowtime);
-
             await eventStore.SaveChangesAsync(cancellationToken);
+        }
+
+        // Every permission declared in the *Permissions constant classes: the superuser holds all of them,
+        // so a new permission is granted to the seeded admin without touching the seed.
+        private static string[] GetAllPermissions()
+            => new[] { typeof(ShowtimePermissions), typeof(UserPermissions) }
+                .SelectMany(type => type
+                    .GetFields(BindingFlags.Public | BindingFlags.Static)
+                    .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+                    .Select(field => (string)field.GetRawConstantValue()!))
+                .ToArray();
+
+        private static UserAuthorizationReadModel CreateUserAuthorizationReadModel(SeedAuthorizationGrant grant)
+        {
+            var userAuthorization = new UserAuthorizationReadModel(Guid.CreateVersion7())
+            {
+                UserId = grant.UserId,
+                TenantId = SeedValues.ExampleTenantId,
+                PartitionId = SeedValues.ExamplePartitionId,
+                DomainId = SeedValues.ExampleCinemaId,
+            };
+
+            foreach (var role in grant.Roles)
+            {
+                userAuthorization.Roles.Add(new RoleReadModel(Guid.CreateVersion7(), role));
+            }
+
+            foreach (var permission in grant.Permissions)
+            {
+                userAuthorization.Permissions.Add(new PermissionReadModel(Guid.CreateVersion7(), permission));
+            }
+
+            return userAuthorization;
+        }
+
+        private void Grant(User user, string[] roles, string[] permissions)
+        {
+            user.GrantUser(
+                Scope.Create(this.ExampleTenant.Id, this.ExamplePartition.Id, this.ExampleCinema.Id),
+                roles.Select(Role.Create),
+                permissions.Select(Permission.Create));
+
+            Guid userId = user.Id;
+            this.authorizationGrants.Add(new SeedAuthorizationGrant(userId, roles, permissions));
         }
 
         private async Task<bool> HasExistingDataAsync(IEventStore eventStore, CancellationToken cancellationToken)
@@ -414,5 +556,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
                 || existingCinema != null
                 || existingShowtime != null;
         }
+
+        private sealed record SeedAuthorizationGrant(Guid UserId, string[] Roles, string[] Permissions);
     }
 }

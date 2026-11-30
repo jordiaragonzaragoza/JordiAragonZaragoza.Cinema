@@ -1,6 +1,6 @@
 namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts
 {
-    public static class ShowtimePermisions
+    public static class ShowtimePermissions
     {
         public const string Cancel = "cancel:showtime";
         public const string End = "end:showtime";

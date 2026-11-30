@@ -1,4 +1,4 @@
-﻿namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.CreateAuditorium
+﻿namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.CommandHandlers.AddAuditorium
 {
     using System;
     using System.Threading;
@@ -10,16 +10,16 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Contracts.Repositories;
 
-    public sealed class CreateAuditoriumCommandHandler : ICommandHandler<CreateAuditoriumCommand>
+    public sealed class AddAuditoriumCommandHandler : ICommandHandler<AddAuditoriumCommand>
     {
         private readonly IRepository<Auditorium, AuditoriumId> auditoriumRepository;
 
-        public CreateAuditoriumCommandHandler(IRepository<Auditorium, AuditoriumId> auditoriumRepository)
+        public AddAuditoriumCommandHandler(IRepository<Auditorium, AuditoriumId> auditoriumRepository)
         {
             this.auditoriumRepository = auditoriumRepository ?? throw new ArgumentNullException(nameof(auditoriumRepository));
         }
 
-        public async Task<Result> Handle(CreateAuditoriumCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(AddAuditoriumCommand request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request, nameof(request));
 

@@ -1,9 +1,11 @@
 ﻿namespace JordiAragonZaragoza.Cinema.Reservation.Auditorium.Application.Contracts.Commands
 {
     using System;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    public sealed record class CreateAuditoriumCommand(
+    [SystemInitiated]
+    public sealed record class AddAuditoriumCommand(
         Guid AuditoriumId,
         Guid CinemaId,
         string Name,

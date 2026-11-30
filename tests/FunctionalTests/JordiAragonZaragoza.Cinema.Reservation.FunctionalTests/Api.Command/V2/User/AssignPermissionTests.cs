@@ -35,7 +35,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.FunctionalTests.Api.Command.V2.
             var tenantId = SeedValues.ExampleTenantId;
             var partitionId = SeedValues.ExamplePartitionId;
             var cinemaId = SeedValues.ExampleCinemaId;
-            var permission = ShowtimePermisions.ScheduleShowtime;
+            var permission = ShowtimePermissions.ScheduleShowtime;
             string[] initialRoles = { Constants.Role.Admin };
             string[] initialPermissions = [];
 

@@ -10,7 +10,7 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    // TODO: Temporal. Move. This query is part of other bounded context(Cinema Management)
+    // TODO: Temporal. Move. This query is part of other bounded context (Administration)
     public sealed class GetAuditoriumsQueryHandler : IQueryHandler<GetAuditoriumsQuery, PaginatedCollectionOutputDto<AuditoriumReadModel>>
     {
         private readonly IPaginatedSpecificationReadRepository<AuditoriumReadModel> auditoriumReadModelRepository;

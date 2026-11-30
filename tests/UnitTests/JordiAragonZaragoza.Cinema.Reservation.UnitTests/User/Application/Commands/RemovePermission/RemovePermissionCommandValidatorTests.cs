@@ -40,7 +40,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
                 TenantId: Guid.CreateVersion7(),
                 PartitionId: Guid.CreateVersion7(),
                 CinemaId: Guid.CreateVersion7(),
-                Permission: ShowtimePermisions.GetShowtimes);
+                Permission: ShowtimePermissions.GetShowtimes);
 
             // Act.
             var validationResult = this.validator.Validate(removePermissionCommand);
@@ -60,7 +60,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.UnitTests.User.Application.Comm
                 TenantId: Guid.Empty,
                 PartitionId: Guid.CreateVersion7(),
                 CinemaId: Guid.CreateVersion7(),
-                Permission: ShowtimePermisions.GetShowtimes);
+                Permission: ShowtimePermissions.GetShowtimes);
 
             // Act.
             var validationResult = this.validator.Validate(removePermissionCommand);

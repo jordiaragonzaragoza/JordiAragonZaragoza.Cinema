@@ -1,10 +1,20 @@
 ﻿namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.Queries
 {
     using System;
+    using JordiAragonZaragoza.Cinema.Reservation.Common.Application;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.ReadModels;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
+    // (Customer OR Admin) AND permission AND policy (owner of the reservation, or Admin).
+    // Roles OR + policy in a single attribute.
+    [Authorize(
+        Roles = $"{Roles.Customer},{Roles.Admin}",
+        Policies = Policies.ReservationOwnerOrAdmin)]
     public sealed record class GetShowtimeReservationQuery(
         Guid ReservationId)
-        : IQuery<ReservationReadModel>;
+        : IQuery<ReservationReadModel>, IPolicyResourceRequest
+    {
+        public Guid ResourceId => this.ReservationId;
+    }
 }

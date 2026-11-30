@@ -2,8 +2,13 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Comm
 {
     using System;
     using System.Collections.Generic;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
+    // Admin AND permission.
+    [Authorize(
+        Roles = JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Admin,
+        Permissions = UserPermissions.GrantUser)]
     public sealed record class GrantUserCommand(
         Guid UserId,
         Guid TenantId,

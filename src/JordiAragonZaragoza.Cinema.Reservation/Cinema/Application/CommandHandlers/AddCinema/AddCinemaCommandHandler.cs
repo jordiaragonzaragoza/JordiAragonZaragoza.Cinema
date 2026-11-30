@@ -1,4 +1,4 @@
-﻿namespace JordiAragonZaragoza.Cinema.Reservation.Cinema.Application.CommandHandlers.CreateCinema
+﻿namespace JordiAragonZaragoza.Cinema.Reservation.Cinema.Application.CommandHandlers.AddCinema
 {
     using System;
     using System.Threading;
@@ -9,16 +9,16 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Contracts.Repositories;
 
-    public sealed class CreateCinemaCommandHandler : ICommandHandler<CreateCinemaCommand>
+    public sealed class AddCinemaCommandHandler : ICommandHandler<AddCinemaCommand>
     {
         private readonly IRepository<Cinema, CinemaId> cinemaRepository;
 
-        public CreateCinemaCommandHandler(IRepository<Cinema, CinemaId> cinemaRepository)
+        public AddCinemaCommandHandler(IRepository<Cinema, CinemaId> cinemaRepository)
         {
             this.cinemaRepository = cinemaRepository ?? throw new ArgumentNullException(nameof(cinemaRepository));
         }
 
-        public async Task<Result> Handle(CreateCinemaCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(AddCinemaCommand request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request, nameof(request));
 

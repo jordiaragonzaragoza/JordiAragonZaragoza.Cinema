@@ -4,13 +4,13 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandl
     using JordiAragonZaragoza.SharedKernel.Application.Handlers;
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.Contracts.Commands;
     using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandlers.RemoveTenant;
-    using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandlers.CreateTenant;
+    using JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandlers.AddTenant;
 
     public static class TenantCommandHandlersDependencyInjection
     {
         public static IServiceCollection AddTenantCommandHandlers(this IServiceCollection services)
         {
-            services.AddCommandHandler<CreateTenantCommand, CreateTenantCommandHandler>();
+            services.AddCommandHandler<AddTenantCommand, AddTenantCommandHandler>();
             services.AddCommandHandler<RemoveTenantCommand, RemoveTenantCommandHandler>();
 
             return services;

@@ -1,7 +1,9 @@
 ﻿namespace JordiAragonZaragoza.Cinema.Reservation.Partition.Application.Contracts.Commands
 {
     using System;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    public sealed record class CreatePartitionCommand(Guid PartitionId) : ICommand;
+    [SystemInitiated]
+    public sealed record class AddPartitionCommand(Guid PartitionId) : ICommand;
 }

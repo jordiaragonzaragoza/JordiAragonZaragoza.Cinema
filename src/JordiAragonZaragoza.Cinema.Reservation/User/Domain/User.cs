@@ -41,16 +41,10 @@
             => this.Apply(new UserRemovedEvent(this.Id));
 
         /// <summary>
-        /// Returns the UNION of roles across all assignments whose scope matches
-        /// the given hierarchy — additive semantics. This reflects the full state
-        /// of the aggregate and is intended for domain-internal use (invariants,
-        /// future business rules) and unit testing of the User aggregate in isolation.
-        ///
-        /// This is NOT used by the runtime authorization check. AuthorizationService
-        /// resolves authorization against the projected UserAuthorizationReadModel
-        /// via UserAuthorizationResolver, which intentionally selects only the MOST
-        /// SPECIFIC matching assignment (exclusive semantics) for performance and
-        /// simplicity. Do not assume these two paths return equivalent results.
+        /// Returns the UNION of roles (permissions) across all assignments whose scope matches
+        /// the given hierarchy (additive semantics). Runtime authorization applies the same semantics
+        /// over the projected UserAuthorizationReadModel (UserAuthorizationResolver.Resolve);
+        /// both must stay equivalent.
         /// </summary>
         /// <param name="tenantId">The tenant identifier.</param>
         /// <param name="partitionId">The partition identifier (optional).</param>
@@ -70,16 +64,10 @@
         }
 
         /// <summary>
-        /// Returns the UNION of permissions across all assignments whose scope matches
-        /// the given hierarchy — additive semantics. This reflects the full state
-        /// of the aggregate and is intended for domain-internal use (invariants,
-        /// future business rules) and unit testing of the User aggregate in isolation.
-        ///
-        /// This is NOT used by the runtime authorization check. AuthorizationService
-        /// resolves authorization against the projected UserAuthorizationReadModel
-        /// via UserAuthorizationResolver, which intentionally selects only the MOST
-        /// SPECIFIC matching assignment (exclusive semantics) for performance and
-        /// simplicity. Do not assume these two paths return equivalent results.
+        /// Returns the UNION of roles (permissions) across all assignments whose scope matches
+        /// the given hierarchy (additive semantics). Runtime authorization applies the same semantics
+        /// over the projected UserAuthorizationReadModel (UserAuthorizationResolver.Resolve);
+        /// both must stay equivalent.
         /// </summary>
         /// <param name="tenantId">The tenant identifier.</param>
         /// <param name="partitionId">The partition identifier (optional).</param>

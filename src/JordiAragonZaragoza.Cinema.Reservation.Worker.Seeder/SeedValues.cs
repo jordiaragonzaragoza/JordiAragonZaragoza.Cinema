@@ -48,5 +48,16 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder
         public static readonly Guid ExampleUserToBeAssignedScheduleShowtimePermissionId = new("e7662547-a5d7-4386-a7d5-cf0a8dc91ccb");
 
         public static readonly Guid ExampleUserToBeRemovedScheduleShowtimePermissionId = new("f8773658-b6e8-4497-b8e6-db1b9ed02ddc");
+
+        // Authorization scenarios (see SeedData for the roles and permissions of each one).
+        public static readonly Guid ExampleUserWithManagerRoleId = new("35cf4350-7733-4c50-9289-aac7d221f6fa");
+
+        public static readonly Guid ExampleUserWithManagerRoleOnlyId = new("1b76193e-40f5-49ea-936b-5a1c9ea8daec");
+
+        public static readonly Guid ExampleUserWithViewerRoleId = new("68ef59c8-20bb-424e-a611-8326993960ae");
+
+        public static readonly Guid ExampleUserWithAdminRoleOnlyId = new("95fc0988-af60-42fb-8c4c-a3da5dc5809d");
+
+        public static readonly Guid ExampleUserWithCustomerRoleId = new("4a9e745a-c4a6-41da-ad95-a118d87fafe2");
     }
 }

@@ -22,13 +22,13 @@ namespace JordiAragonZaragoza.Cinema.SystemTests.Reservation.User.AssignPermissi
 
         public Guid UserId { get; } = SeedValues.ExampleUserToBeAssignedScheduleShowtimePermissionId;
 
-        public IReadOnlyList<string> ExpectedPermissions { get; } = new[] { ShowtimePermisions.ScheduleShowtime };
+        public IReadOnlyList<string> ExpectedPermissions { get; } = new[] { Cinema.Reservation.Showtime.Application.Contracts.ShowtimePermissions.ScheduleShowtime };
 
         public IReadOnlyList<string> BaseRoles { get; } = new[] { Roles.Admin };
 
         public IReadOnlyList<string> Permissions { get; } = [];
 
-        public string PermissionToAssign { get; } = ShowtimePermisions.ScheduleShowtime;
+        public string PermissionToAssign { get; } = Cinema.Reservation.Showtime.Application.Contracts.ShowtimePermissions.ScheduleShowtime;
 
         public GrantUserBodyRequest GrantUserBodyRequest => new(
             this.TenantId,

@@ -74,7 +74,7 @@
         public static IEnumerable<object[]> InvalidArgumentsAssignPermission()
         {
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permission = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var permission = Permission.Create(ShowtimePermissions.ScheduleShowtime);
 
             var scopeValues = new object[] { null!, scope };
             var permissionValues = new object[] { null!, permission };
@@ -114,7 +114,7 @@
         public static IEnumerable<object[]> InvalidArgumentsRemovePermission()
         {
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permission = Permission.Create(ShowtimePermisions.GetShowtimes);
+            var permission = Permission.Create(ShowtimePermissions.GetShowtimes);
 
             var scopeValues = new object[] { null!, scope };
             var permissionValues = new object[] { null!, permission };
@@ -465,7 +465,7 @@
             // Arrange
             var user = CreateUserUtils.Create();
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permissions = new List<Permission> { Permission.Create(ShowtimePermisions.ScheduleShowtime) };
+            var permissions = new List<Permission> { Permission.Create(ShowtimePermissions.ScheduleShowtime) };
 
             // Act
             user.GrantUser(scope, [], permissions);
@@ -506,7 +506,7 @@
             // Arrange
             var user = CreateUserUtils.Create();
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permission = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var permission = Permission.Create(ShowtimePermissions.ScheduleShowtime);
 
             // Act
             Action assignPermission = () => user.AssignPermission(scope, permission);
@@ -524,12 +524,12 @@
             // Arrange
             var user = CreateUserUtils.Create();
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var initialPermissions = new List<Permission> { Permission.Create(ShowtimePermisions.GetShowtimes) };
+            var initialPermissions = new List<Permission> { Permission.Create(ShowtimePermissions.GetShowtimes) };
 
             user.GrantUser(scope, [], initialPermissions);
 
             // Act
-            var newPermission = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var newPermission = Permission.Create(ShowtimePermissions.ScheduleShowtime);
             user.AssignPermission(scope, newPermission);
 
             // Assert
@@ -567,7 +567,7 @@
             // Arrange
             var user = CreateUserUtils.Create();
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permission = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var permission = Permission.Create(ShowtimePermissions.ScheduleShowtime);
 
             // Act
             Action removePermission = () => user.RemovePermission(scope, permission);
@@ -585,11 +585,11 @@
             // Arrange
             var user = CreateUserUtils.Create();
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
-            var permissions = new List<Permission> { Permission.Create(ShowtimePermisions.GetShowtimes), };
+            var permissions = new List<Permission> { Permission.Create(ShowtimePermissions.GetShowtimes), };
 
             user.GrantUser(scope, [], permissions);
 
-            var permissionToRemove = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var permissionToRemove = Permission.Create(ShowtimePermissions.ScheduleShowtime);
 
             // Act
             Action removePermission = () => user.RemovePermission(scope, permissionToRemove);
@@ -609,14 +609,14 @@
             var scope = Scope.Create(Constants.Tenant.Id, Constants.Partition.Id, Constants.Cinema.Id);
             var permissions = new List<Permission>
             {
-                Permission.Create(ShowtimePermisions.GetShowtimes),
-                Permission.Create(ShowtimePermisions.ScheduleShowtime),
+                Permission.Create(ShowtimePermissions.GetShowtimes),
+                Permission.Create(ShowtimePermissions.ScheduleShowtime),
             };
 
             user.GrantUser(scope, [], permissions);
 
             // Act
-            var permissionToRemove = Permission.Create(ShowtimePermisions.ScheduleShowtime);
+            var permissionToRemove = Permission.Create(ShowtimePermissions.ScheduleShowtime);
             user.RemovePermission(scope, permissionToRemove);
 
             // Assert

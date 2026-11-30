@@ -24,9 +24,9 @@ namespace JordiAragonZaragoza.Cinema.SystemTests.Reservation.User.RemovePermissi
 
         public IReadOnlyList<string> BaseRoles { get; } = new[] { Roles.Admin };
 
-        public string PermissionToRemove { get; } = ShowtimePermisions.ScheduleShowtime;
+        public string PermissionToRemove { get; } = Cinema.Reservation.Showtime.Application.Contracts.ShowtimePermissions.ScheduleShowtime;
 
-        public IReadOnlyList<string> Permissions { get; } = new[] { ShowtimePermisions.ScheduleShowtime };
+        public IReadOnlyList<string> Permissions { get; } = new[] { Cinema.Reservation.Showtime.Application.Contracts.ShowtimePermissions.ScheduleShowtime };
 
         public GrantUserBodyRequest GrantUserBodyRequest => new(
             this.TenantId,

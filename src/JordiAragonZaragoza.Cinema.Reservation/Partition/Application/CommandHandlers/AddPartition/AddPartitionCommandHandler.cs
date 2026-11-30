@@ -1,4 +1,4 @@
-﻿namespace JordiAragonZaragoza.Cinema.Reservation.Partition.Application.CommandHandlers.CreatePartition
+﻿namespace JordiAragonZaragoza.Cinema.Reservation.Partition.Application.CommandHandlers.AddPartition
 {
     using System;
     using System.Threading;
@@ -9,16 +9,16 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Contracts.Repositories;
 
-    public sealed class CreatePartitionCommandHandler : ICommandHandler<CreatePartitionCommand>
+    public sealed class AddPartitionCommandHandler : ICommandHandler<AddPartitionCommand>
     {
         private readonly IRepository<Partition, PartitionId> partitionRepository;
 
-        public CreatePartitionCommandHandler(IRepository<Partition, PartitionId> partitionRepository)
+        public AddPartitionCommandHandler(IRepository<Partition, PartitionId> partitionRepository)
         {
             this.partitionRepository = partitionRepository ?? throw new ArgumentNullException(nameof(partitionRepository));
         }
 
-        public async Task<Result> Handle(CreatePartitionCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(AddPartitionCommand request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request, nameof(request));
 

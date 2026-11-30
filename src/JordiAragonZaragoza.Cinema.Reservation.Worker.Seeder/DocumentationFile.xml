@@ -11,6 +11,20 @@
             between populations. Identifiers are stable and exposed through <see cref="T:JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder.SeedValues"/>.
             Use ONE instance per population: the read models receive their Scope when populated
             and EF Core tracks them.
+            <para>
+            Authorization scenarios (all assignments are at the example cinema scope, so the same
+            aggregates feed the event store and the authorization read models):
+            <list type="bullet">
+            <item><description>ExampleUserWithAdminRole: [Admin, Compliance] + every permission. Superuser used by the tests and the system-tests identity.</description></item>
+            <item><description>ExampleUserWithAdminRoleOnly: [Admin] + every permission. Denied only where Compliance is also required (AND of roles).</description></item>
+            <item><description>ExampleUserWithManagerRole: [Manager] + showtime lifecycle permissions. Allowed through the OR of roles, denied on user administration.</description></item>
+            <item><description>ExampleUserWithManagerRoleOnly: [Manager] and no permission. The role alone is not enough.</description></item>
+            <item><description>ExampleUserWithCustomerRole: [Customer] + reservation permissions, but not the owner of the example reservation. Denied by the owner policy.</description></item>
+            <item><description>ExampleUserWithReservation: [Customer] + reservation permissions, owner of the example reservation.</description></item>
+            <item><description>ExampleUserWithViewerRole: [Viewer] + read permissions. Denied on every command.</description></item>
+            </list>
+            The remaining ExampleUserToBe... users have no assignment on purpose.
+            </para>
             </summary>
         </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder.SeedValues">

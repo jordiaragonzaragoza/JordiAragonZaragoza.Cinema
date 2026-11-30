@@ -1,4 +1,4 @@
-﻿namespace JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandlers.CreateTenant
+﻿namespace JordiAragonZaragoza.Cinema.Reservation.Tenant.Application.CommandHandlers.AddTenant
 {
     using System;
     using System.Threading;
@@ -9,16 +9,16 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Contracts.Repositories;
 
-    public sealed class CreateTenantCommandHandler : ICommandHandler<CreateTenantCommand>
+    public sealed class AddTenantCommandHandler : ICommandHandler<AddTenantCommand>
     {
         private readonly IRepository<Tenant, TenantId> tenantRepository;
 
-        public CreateTenantCommandHandler(IRepository<Tenant, TenantId> tenantRepository)
+        public AddTenantCommandHandler(IRepository<Tenant, TenantId> tenantRepository)
         {
             this.tenantRepository = tenantRepository ?? throw new ArgumentNullException(nameof(tenantRepository));
         }
 
-        public async Task<Result> Handle(CreateTenantCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(AddTenantCommand request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request, nameof(request));
 

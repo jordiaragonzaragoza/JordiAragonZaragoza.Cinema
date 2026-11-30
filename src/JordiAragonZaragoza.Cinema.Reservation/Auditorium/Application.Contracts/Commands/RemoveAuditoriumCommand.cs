@@ -2,6 +2,8 @@
 {
     using System;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
+    using JordiAragonZaragoza.SharedKernel.Application.Attributes;
 
+    [SystemInitiated]
     public sealed record class RemoveAuditoriumCommand(Guid AuditoriumId) : ICommand;
 }
