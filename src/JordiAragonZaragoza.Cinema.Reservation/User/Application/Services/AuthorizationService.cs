@@ -50,31 +50,6 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
             return Result.Success();
         }
 
-        public Task<Result> AuthorizeSystemInitiatedAsync(CancellationToken cancellationToken = default)
-        {
-            var currentContext = this.executionContextService.CurrentContext;
-            if (currentContext is null)
-            {
-                return Task.FromResult(Result.Unauthorized("No execution context."));
-            }
-
-            // The executor type is set by the infrastructure (the API middleware always uses Service,
-            // the workers use Worker); it never comes from client input. The actor is irrelevant here:
-            // a reactor propagates the actor of the original event (usually a user).
-            if (currentContext.ExecutorType != ExecutorType.Worker)
-            {
-                this.logger.LogWarning(
-                    "Actor {ActorId} tried to run a system-initiated operation from executor {Executor} of type {ExecutorType}.",
-                    currentContext.ActorId,
-                    currentContext.Executor,
-                    currentContext.ExecutorType.Name);
-
-                return Task.FromResult(Result.Forbidden("Access denied."));
-            }
-
-            return Task.FromResult(Result.Success());
-        }
-
         public async Task<Result> AuthorizeAsync(
             IReadOnlyCollection<AuthorizationRequirement> requirements,
             Guid? resourceId,

@@ -109,36 +109,42 @@ namespace JordiAragonZaragoza.Cinema.Reservation.ArchitectureTests.Application
             }
         }
 
-        // A command without [Authorize] runs for ANY actor with access to the scope. Commands dispatched by the
-        // system itself (reactors, integration event handlers) are not authorized per user on purpose.
-        // Forcing one explicit declaration or the other keeps the default closed for new commands:
-        // [Authorize] = initiated by a user, [SystemInitiated] = dispatched by the system.
+        // A command without any declaration runs for ANY actor, including an External (unauthenticated) one.
+        // Forcing one explicit declaration keeps the default closed for new commands:
+        //  - [Authorize]: initiated by a user.
+        //  - [SystemInitiated]: dispatched by the system. Alone it is system only; together with [Authorize]
+        //    it can be run by the system OR by an authorized user.
+        //  - [AllowExternalActor]: public, for instance a registration (invocable without authentication).
         [Fact]
         public void AllCommandsMustDeclareHowTheyAreAuthorized()
         {
             var undeclared = GetCommands()
                 .Where(command => !command.GetCustomAttributes<AuthorizeAttribute>().Any())
                 .Where(command => !command.GetCustomAttributes<SystemInitiatedAttribute>().Any())
+                .Where(command => !command.GetCustomAttributes<AllowExternalActorAttribute>().Any())
                 .Select(command => command.FullName)
                 .OrderBy(name => name, StringComparer.Ordinal)
                 .ToList();
 
             undeclared.Should().BeEmpty(
-                "every command must declare [Authorize] (initiated by a user) or [SystemInitiated] (dispatched by the system)");
+                "every command must declare [Authorize] (user), [SystemInitiated] (system) or [AllowExternalActor] (public)");
         }
 
+        // [Authorize] always rejects External actors, so a public command can not carry it, and a public command
+        // is not a system-only one.
         [Fact]
-        public void CommandsMustNotBeBothAuthorizedAndSystemInitiated()
+        public void PublicCommandsMustNotDeclareAnythingElse()
         {
             var contradictory = GetCommands()
-                .Where(command => command.GetCustomAttributes<AuthorizeAttribute>().Any())
-                .Where(command => command.GetCustomAttributes<SystemInitiatedAttribute>().Any())
+                .Where(command => command.GetCustomAttributes<AllowExternalActorAttribute>().Any())
+                .Where(command => command.GetCustomAttributes<AuthorizeAttribute>().Any()
+                    || command.GetCustomAttributes<SystemInitiatedAttribute>().Any())
                 .Select(command => command.FullName)
                 .OrderBy(name => name, StringComparer.Ordinal)
                 .ToList();
 
             contradictory.Should().BeEmpty(
-                "a command is either initiated by a user ([Authorize]) or by the system ([SystemInitiated]), not both");
+                "a command marked [AllowExternalActor] can not also declare [Authorize] or [SystemInitiated]");
         }
 
         private static List<Type> GetCommands()
