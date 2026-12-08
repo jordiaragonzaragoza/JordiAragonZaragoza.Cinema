@@ -10,7 +10,7 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    // TODO: Temporal. Move. This query is part of other bounded context(Catalog)
+    // TODO: Temporal. Move. This query is part of other bounded context (Administration)
     public sealed class GetPartitionsQueryHandler : IQueryHandler<GetPartitionsQuery, PaginatedCollectionOutputDto<PartitionReadModel>>
     {
         private readonly IPaginatedSpecificationReadRepository<PartitionReadModel> auditoriumReadModelRepository;

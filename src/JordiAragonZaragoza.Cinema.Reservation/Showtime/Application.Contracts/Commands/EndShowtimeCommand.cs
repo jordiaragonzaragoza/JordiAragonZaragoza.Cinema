@@ -10,5 +10,6 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.
     [Authorize(
         Roles = $"{Roles.Admin},{Roles.Manager}",
         Permissions = ShowtimePermissions.End)]
+    [SystemInitiated]
     public sealed record class EndShowtimeCommand(Guid ShowtimeId) : ICommand;
 }

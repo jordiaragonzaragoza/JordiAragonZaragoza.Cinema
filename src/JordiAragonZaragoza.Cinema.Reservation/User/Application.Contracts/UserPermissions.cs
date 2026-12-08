@@ -11,6 +11,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts
         public const string RemoveUser = "removeUser:user";
         public const string RevokeUser = "revokeUser:user";
         public const string GetUserAuthorization = "getUserAuthorization:user";
+        public const string GetUserAuthorizations = "getUserAuthorization:user";
         public const string GetUserReservation = "getUserReservation:user";
         public const string GetUserReservations = "getUserReservations:user";
     }

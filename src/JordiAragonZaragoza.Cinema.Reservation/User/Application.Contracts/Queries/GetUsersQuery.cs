@@ -4,6 +4,7 @@
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts;
 
+    // TODO: This query is part of other bounded context (Administration)
     public sealed record class GetUsersQuery(
         int PageNumber,
         int PageSize)

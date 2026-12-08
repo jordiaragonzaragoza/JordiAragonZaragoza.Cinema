@@ -5,7 +5,6 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Contracts.Comm
     using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
-    // Admin AND permission.
     [Authorize(
         Roles = Roles.Admin,
         Permissions = UserPermissions.RemoveRole)]
