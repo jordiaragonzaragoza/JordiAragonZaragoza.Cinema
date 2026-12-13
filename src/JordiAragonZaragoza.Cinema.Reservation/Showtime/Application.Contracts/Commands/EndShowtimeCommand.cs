@@ -7,9 +7,9 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.
 
     // (Admin OR Manager) AND permission. Usually dispatched by the System actor (it bypasses authorization);
     // for users it is an operational override.
+    [SystemInitiated]
     [Authorize(
         Roles = $"{Roles.Admin},{Roles.Manager}",
         Permissions = ShowtimePermissions.End)]
-    [SystemInitiated]
     public sealed record class EndShowtimeCommand(Guid ShowtimeId) : ICommand;
 }

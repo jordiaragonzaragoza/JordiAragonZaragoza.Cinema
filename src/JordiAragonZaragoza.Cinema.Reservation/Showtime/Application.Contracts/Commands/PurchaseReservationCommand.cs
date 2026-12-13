@@ -5,8 +5,8 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.
     using JordiAragonZaragoza.SharedKernel.Application.Attributes;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
 
+    ////[SystemInitiated]
     [Authorize(
         Roles = Roles.Admin)] // TODO: Remove this attribute when payment bounded context is implemented.
-    ////[SystemInitiated]
     public sealed record class PurchaseReservationCommand(Guid ShowtimeId, Guid ReservationId) : ICommand;
 }

@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using AwesomeAssertions;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Domain.Events;
@@ -205,6 +206,121 @@
 
             // Assert.
             removeShowtime.Should().Throw<BusinessRuleValidationException>();
+        }
+
+        [Fact]
+        public void CancelShowtime_WhenRepeatedOnTheSameInstance_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var auditorium = NewAuditoriumWithShowtime(showtimeId);
+            auditorium.ClearEvents();
+
+            auditorium.CancelShowtime(showtimeId);
+            auditorium.ClearEvents();
+
+            var act = () => auditorium.CancelShowtime(showtimeId);
+
+            act.Should().NotThrow();
+            auditorium.Events.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void CancelShowtime_AfterReloadingTheAggregate_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var auditorium = NewAuditoriumWithShowtime(showtimeId);
+            auditorium.CancelShowtime(showtimeId);
+
+            var reloaded = Reload(auditorium);
+
+            var act = () => reloaded.CancelShowtime(showtimeId);
+
+            act.Should().NotThrow();
+            reloaded.Events.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void CancelShowtime_WhenTheShowtimeIsNotRegisteredYet_ShouldFailSoTheReactorRetriesIt()
+        {
+            var auditorium = NewAuditorium();
+
+            var act = () => auditorium.CancelShowtime(NewShowtimeId());
+
+            act.Should().Throw<BusinessRuleValidationException>();
+        }
+
+        [Fact]
+        public void EndShowtime_AfterReloadingTheAggregate_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var auditorium = NewAuditoriumWithShowtime(showtimeId);
+            auditorium.EndShowtime(showtimeId);
+
+            var reloaded = Reload(auditorium);
+
+            var act = () => reloaded.EndShowtime(showtimeId);
+
+            act.Should().NotThrow();
+            reloaded.Events.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void ScheduleShowtime_WhenAlreadyRegistered_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var auditorium = NewAuditoriumWithShowtime(showtimeId);
+
+            var reloaded = Reload(auditorium);
+
+            var act = () => reloaded.ScheduleShowtime(showtimeId);
+
+            act.Should().NotThrow();
+            reloaded.Events.Should().BeEmpty();
+            reloaded.ActiveShowtimes.Should().ContainSingle();
+        }
+
+        [Fact]
+        public void ScheduleShowtime_WhenTheShowtimeAlreadyFinished_ShouldNotActivateItAgain()
+        {
+            // A late or repeated scheduling command that arrives after the showtime was canceled
+            // must not leave a showtime active forever (it would block the removal of the auditorium).
+            var showtimeId = NewShowtimeId();
+            var auditorium = NewAuditoriumWithShowtime(showtimeId);
+            auditorium.CancelShowtime(showtimeId);
+
+            var reloaded = Reload(auditorium);
+
+            reloaded.ScheduleShowtime(showtimeId);
+
+            reloaded.Events.Should().BeEmpty();
+            reloaded.ActiveShowtimes.Should().BeEmpty();
+        }
+
+        private static Auditorium NewAuditorium()
+            => Auditorium.Create(
+                new AuditoriumId(Guid.NewGuid()),
+                new CinemaId(Guid.NewGuid()),
+                Name.Create("Auditorium"),
+                Rows.Create(1),
+                SeatsPerRow.Create(1));
+
+        private static Auditorium NewAuditoriumWithShowtime(ShowtimeId showtimeId)
+        {
+            var auditorium = NewAuditorium();
+            auditorium.ScheduleShowtime(showtimeId);
+
+            return auditorium;
+        }
+
+        private static ShowtimeId NewShowtimeId()
+            => new(Guid.NewGuid());
+
+        private static Auditorium Reload(Auditorium source)
+        {
+            var reloaded = (Auditorium)Activator.CreateInstance(typeof(Auditorium), nonPublic: true)!;
+            reloaded.Load(source.Events.ToList());
+
+            return reloaded;
         }
     }
 }

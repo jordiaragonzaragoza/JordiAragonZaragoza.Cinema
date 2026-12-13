@@ -2,10 +2,13 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using AwesomeAssertions;
-    using JordiAragonZaragoza.Cinema.Reservation.Movie.Domain.Events;
     using JordiAragonZaragoza.Cinema.Reservation.Movie.Domain;
+    using JordiAragonZaragoza.Cinema.Reservation.Movie.Domain.Events;
+    using JordiAragonZaragoza.Cinema.Reservation.Showtime.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.TestUtilities.Domain;
+    using JordiAragonZaragoza.SharedKernel.Domain.Exceptions;
     using Xunit;
 
     public sealed class MovieTests
@@ -152,6 +155,93 @@
                               .Which.Should().Match<ShowtimeCanceledEvent>(e =>
                                                                             e.AggregateId == movie.Id &&
                                                                             e.ShowtimeId == showtimeId);
+        }
+
+        [Fact]
+        public void CancelShowtime_AfterReloadingTheAggregate_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var movie = NewMovieWithShowtime(showtimeId);
+            movie.CancelShowtime(showtimeId);
+
+            var reloaded = Reload(movie);
+
+            var act = () => reloaded.CancelShowtime(showtimeId);
+
+            act.Should().NotThrow();
+            reloaded.Events.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void CancelShowtime_WhenTheShowtimeIsNotRegisteredYet_ShouldFailSoTheReactorRetriesIt()
+        {
+            var movie = NewMovie();
+
+            var act = () => movie.CancelShowtime(NewShowtimeId());
+
+            act.Should().Throw<BusinessRuleValidationException>();
+        }
+
+        [Fact]
+        public void ScheduleShowtime_WhenAlreadyRegistered_ShouldBeANoOp()
+        {
+            var showtimeId = NewShowtimeId();
+            var movie = NewMovieWithShowtime(showtimeId);
+
+            var reloaded = Reload(movie);
+
+            reloaded.ScheduleShowtime(showtimeId);
+
+            reloaded.Events.Should().BeEmpty();
+            reloaded.ActiveShowtimes.Should().ContainSingle();
+        }
+
+        [Fact]
+        public void ScheduleShowtime_WhenTheShowtimeAlreadyFinished_ShouldNotActivateItAgain()
+        {
+            var showtimeId = NewShowtimeId();
+            var movie = NewMovieWithShowtime(showtimeId);
+            movie.CancelShowtime(showtimeId);
+
+            var reloaded = Reload(movie);
+
+            reloaded.ScheduleShowtime(showtimeId);
+
+            reloaded.Events.Should().BeEmpty();
+            reloaded.ActiveShowtimes.Should().BeEmpty();
+        }
+
+        private static Movie NewMovie()
+        {
+            var runtime = Runtime.Create(TimeSpan.FromHours(2));
+
+            return Movie.Add(
+                new MovieId(Guid.NewGuid()),
+                Title.Create("Test movie"),
+                runtime,
+                ExhibitionPeriod.Create(
+                    StartingPeriod.Create(DateTimeOffset.UtcNow.AddDays(1)),
+                    EndOfPeriod.Create(DateTimeOffset.UtcNow.AddDays(30)),
+                    runtime));
+        }
+
+        private static Movie NewMovieWithShowtime(ShowtimeId showtimeId)
+        {
+            var movie = NewMovie();
+            movie.ScheduleShowtime(showtimeId);
+
+            return movie;
+        }
+
+        private static ShowtimeId NewShowtimeId()
+            => new(Guid.NewGuid());
+
+        private static Movie Reload(Movie source)
+        {
+            var reloaded = (Movie)Activator.CreateInstance(typeof(Movie), nonPublic: true)!;
+            reloaded.Load(source.Events.ToList());
+
+            return reloaded;
         }
     }
 }
