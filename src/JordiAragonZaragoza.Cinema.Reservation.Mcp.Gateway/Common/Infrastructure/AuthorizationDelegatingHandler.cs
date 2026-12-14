@@ -14,13 +14,12 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Mcp.Gateway.Common.Infrastructu
     /// </summary>
     public sealed class AuthorizationDelegatingHandler : DelegatingHandler
     {
-        // Allow list: x-causation-id is deliberately not forwarded, clients must not set it.
+        // Allow list: x-causation-id and x-correlation-id are deliberately not forwarded, clients must not set them.
         private static readonly string[] ForwardedContextHeaders =
         [
             "x-tenant-id",
             "x-partition-id",
             "x-domain-id",
-            "x-correlation-id",
         ];
 
         private readonly IHttpContextAccessor httpContextAccessor;

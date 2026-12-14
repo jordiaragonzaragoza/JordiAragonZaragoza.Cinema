@@ -18,5 +18,36 @@
             </summary>
             <returns> A IExecutionContextService for integration tests.</returns>
         </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.Common.KurrentDbFixture">
+            <summary>
+            A real KurrentDB in a container, shared by every event store integration test.
+            The tests isolate themselves with unique stream names, so nothing has to be reset between them.
+            Use the same server version as production: the multi-stream append needs KurrentDB 25.1 or later.
+            </summary>
+        </member>
+        <member name="M:JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.Common.KurrentDbFixture.CreateClient">
+            <summary>
+            Creates an additional client with its own connection, to simulate another consumer process.
+            </summary>
+            <returns>A new client. The caller disposes it.</returns>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.Idempotency.KurrentDbIdempotencyTests">
+            <summary>
+            Document what KurrentDB really does with repeated event ids and with atomic multi-stream appends, because
+            the reactor relies on it: the event ids of the events it causes are deterministic, and the unit of work
+            flushes every aggregate in one multi-stream append.
+            <para>
+            The invariant that matters is "an event is stored once". What each concurrent attempt returns (success, a
+            timeout, a conflict) is only logged: the reactor treats any failure as a retry, and the retry is a no-op
+            thanks to the idempotent aggregates. A failure of an invariant means the analysis has to be revisited.
+            </para>
+            </summary>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.UnitOfWork.KurrentDbEventStoreTests">
+            <summary>
+            KurrentDbEventStore against a real KurrentDB: the atomic flush of the unit of work, the nested units of work
+            of a reactor and the behaviour of a redelivered command. Every test uses its own tenant, so its streams are its own.
+            </summary>
+        </member>
     </members>
 </doc>

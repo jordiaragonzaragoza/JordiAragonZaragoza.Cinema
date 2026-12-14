@@ -90,7 +90,6 @@ Authorization: openid password keycloak
 x-tenant-id: {{tenantId}}
 x-partition-id: {{partitionId}}
 x-domain-id: {{domainId}}
-x-correlation-id: {{$guid}}
 
 ### Purchase a reservation
 # Temporal: this endpoint will not be exposed on payment integration.
