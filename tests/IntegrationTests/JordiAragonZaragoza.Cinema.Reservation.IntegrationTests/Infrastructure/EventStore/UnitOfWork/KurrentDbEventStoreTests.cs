@@ -7,12 +7,12 @@ namespace JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure
     using AwesomeAssertions;
     using JordiAragonZaragoza.Cinema.Reservation.Auditorium.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.Cinema.Domain;
+    using JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.Common;
     using JordiAragonZaragoza.Cinema.Reservation.Movie.Domain;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Domain;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces;
     using JordiAragonZaragoza.SharedKernel.Infrastructure.EventStore;
     using JordiAragonZaragoza.SharedKernel.Infrastructure.EventStore.KurrentDb;
-    using JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure.EventStore.Common;
     using KurrentDB.Client;
     using Microsoft.Extensions.Logging.Abstractions;
     using NSubstitute;
@@ -150,6 +150,37 @@ namespace JordiAragonZaragoza.Cinema.Reservation.IntegrationTests.Infrastructure
 
             (await this.CountEventsAsync(typeof(Auditorium), auditorium.Id, tenant))
                 .Should().Be(2, "the creation and one scheduling: the redelivery changes nothing");
+        }
+
+        // Two consumers process the same event at the same time: both flush the same changes, with the same
+        // deterministic ids and the same expected revision. Both must end well and the change is written once.
+        [Fact]
+        public async Task SaveChanges_WhenTwoConsumersFlushTheSameChangesAtTheSameTime_ShouldWriteThemOnce()
+        {
+            var tenant = Guid.NewGuid();
+            var cause = Guid.NewGuid();
+            var showtimeId = NewShowtimeId();
+            var movie = NewMovie();
+
+            var seed = this.NewStore(tenant);
+            seed.AppendChanges<Movie, MovieId>(movie);
+            await seed.SaveChangesAsync();
+
+            var firstStore = this.NewStore(tenant, cause);
+            var secondStore = this.NewStore(tenant, cause);
+
+            foreach (var store in new[] { firstStore, secondStore })
+            {
+                var loaded = await store.LoadAggregateAsync<Movie, MovieId>(movie.Id);
+                loaded!.ScheduleShowtime(showtimeId);
+                store.AppendChanges<Movie, MovieId>(loaded);
+            }
+
+            var act = () => Task.WhenAll(firstStore.SaveChangesAsync(), secondStore.SaveChangesAsync());
+
+            await act.Should().NotThrowAsync();
+            (await this.CountEventsAsync(typeof(Movie), movie.Id, tenant))
+                .Should().Be(2, "the creation and one scheduling: the duplicate is not written");
         }
 
         // Several events of the same type written by one cause must not share an id.

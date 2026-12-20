@@ -4,5 +4,29 @@
         <name>JordiAragonZaragoza.Cinema.ServiceDefaults</name>
     </assembly>
     <members>
+        <member name="T:JordiAragonZaragoza.Cinema.ServiceDefaults.IgnoreIncomingTextMapPropagator">
+            <summary>
+            The OpenTelemetry counterpart of <see cref="T:JordiAragonZaragoza.Cinema.ServiceDefaults.IgnoreIncomingTraceContextPropagator"/>: it never extracts the trace
+            context nor the baggage that a caller sends, and keeps injecting the own ones in the outgoing calls.
+            <para>
+            It is needed because the ASP.NET Core instrumentation of OpenTelemetry extracts the incoming context again with
+            its own propagator: when the context that it extracts differs from the one of the span that ASP.NET Core
+            created, it starts a sibling span with the caller's trace id, marks the framework span as not recorded, and
+            exports the sibling. Ignoring the context only in ASP.NET Core is therefore not enough.
+            </para>
+            </summary>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.ServiceDefaults.IgnoreIncomingTraceContextPropagator">
+            <summary>
+            Never adopts the trace context nor the baggage that a caller sends (traceparent, tracestate, baggage), and
+            keeps propagating the own one to the outgoing calls.
+            <para>
+            ASP.NET Core makes the span of a request a child of the trace that the caller declares. The trace id ends up in
+            the metadata of the events and the workers restore it, so a caller could choose the trace of the whole chain,
+            attach its spans to the trace of someone else, force the sampling decision (flag 01) or hide itself from the
+            traces (flag 00). Every request starts its own trace instead.
+            </para>
+            </summary>
+        </member>
     </members>
 </doc>

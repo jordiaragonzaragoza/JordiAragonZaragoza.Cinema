@@ -130,6 +130,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JordiAragonZaragoza.Cinema.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JordiAragonZaragoza.SharedKernel.Hosting", "..\JordiAragonZaragoza.SharedKernel\src\JordiAragonZaragoza.SharedKernel.Hosting\JordiAragonZaragoza.SharedKernel.Hosting.csproj", "{E670611A-60FD-4EAE-9A2A-2BE0878D1380}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JordiAragonZaragoza.Cinema.ServiceDefaults.UnitTests", "tests\UnitTests\JordiAragonZaragoza.Cinema.ServiceDefaults.UnitTests\JordiAragonZaragoza.Cinema.ServiceDefaults.UnitTests.csproj", "{59DD023C-7D96-44BE-A134-501367494067}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -608,6 +610,18 @@ Global
 		{E670611A-60FD-4EAE-9A2A-2BE0878D1380}.Release|x64.Build.0 = Release|Any CPU
 		{E670611A-60FD-4EAE-9A2A-2BE0878D1380}.Release|x86.ActiveCfg = Release|Any CPU
 		{E670611A-60FD-4EAE-9A2A-2BE0878D1380}.Release|x86.Build.0 = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|x64.Build.0 = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Debug|x86.Build.0 = Debug|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|Any CPU.Build.0 = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|x64.ActiveCfg = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|x64.Build.0 = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|x86.ActiveCfg = Release|Any CPU
+		{59DD023C-7D96-44BE-A134-501367494067}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -662,6 +676,7 @@ Global
 		{59DAE3D4-7C59-41E4-A251-03CD0EEED9CD} = {B5E03E3A-C954-815C-BF43-C654F2D55F08}
 		{154CF749-BC58-4FCF-A27D-DE5146C54689} = {B5E03E3A-C954-815C-BF43-C654F2D55F08}
 		{E670611A-60FD-4EAE-9A2A-2BE0878D1380} = {CFFE2114-8356-49BA-B755-3427D19DB42A}
+		{59DD023C-7D96-44BE-A134-501367494067} = {B7AA27C9-CBB9-40DC-86D5-B6224E693854}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A82D7CB3-8FCC-470B-8AB9-2932F59BF4D9}

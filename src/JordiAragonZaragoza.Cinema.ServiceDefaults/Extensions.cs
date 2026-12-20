@@ -1,11 +1,13 @@
 namespace JordiAragonZaragoza.Cinema.ServiceDefaults
 {
     using System;
+    using System.Diagnostics;
     using JordiAragonZaragoza.SharedKernel.Application.Contracts;
     using JordiAragonZaragoza.SharedKernel.Infrastructure.Contracts;
     using JordiAragonZaragoza.SharedKernel.Presentation.HttpRestfulApi;
     using Microsoft.AspNetCore.Builder;
     using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+    using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Diagnostics.HealthChecks;
     using Microsoft.Extensions.Hosting;
@@ -21,6 +23,9 @@ namespace JordiAragonZaragoza.Cinema.ServiceDefaults
     public static class Extensions
     {
         public const string HealthChecksPolicy = "HealthChecksPolicy";
+
+        // Set it to true only behind a gateway that you control and that overwrites the trace headers of the callers.
+        private const string TrustIncomingTraceContextKey = "Telemetry:TrustIncomingTraceContext";
 
         public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder)
         {
@@ -53,6 +58,21 @@ namespace JordiAragonZaragoza.Cinema.ServiceDefaults
         public static IHostApplicationBuilder ConfigureOpenTelemetry(this IHostApplicationBuilder builder)
         {
             ArgumentNullException.ThrowIfNull(builder, nameof(builder));
+
+            // A caller must not choose the trace of its request: the trace id goes into the metadata of the events
+            // and the workers restore it. ASP.NET Core takes the propagator from the container, the HTTP client
+            // instrumentation takes the static one for the outgoing calls, and OpenTelemetry has its own one.
+            if (!builder.Configuration.GetValue<bool>(TrustIncomingTraceContextKey))
+            {
+                var propagator = new IgnoreIncomingTraceContextPropagator();
+
+                DistributedContextPropagator.Current = propagator;
+                builder.Services.AddSingleton<DistributedContextPropagator>(propagator);
+
+                // The ASP.NET Core instrumentation of OpenTelemetry extracts the incoming context again with its own
+                // propagator and would start a sibling span with the caller's trace id: it needs the same treatment.
+                Sdk.SetDefaultTextMapPropagator(new IgnoreIncomingTextMapPropagator());
+            }
 
             builder.Logging.AddOpenTelemetry(logging =>
             {
