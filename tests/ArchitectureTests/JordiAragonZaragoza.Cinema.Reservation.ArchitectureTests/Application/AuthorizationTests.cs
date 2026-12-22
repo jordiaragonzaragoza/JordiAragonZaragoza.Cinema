@@ -147,6 +147,27 @@ namespace JordiAragonZaragoza.Cinema.Reservation.ArchitectureTests.Application
                 "a command marked [AllowExternalActor] can not also declare [Authorize] or [SystemInitiated]");
         }
 
+        // A command that carries a target scope (tenant plus partition or cinema) changes who can do what over it.
+        // Without IAccessAdministrationRequest nothing checks that the scope is inside the one of the caller, and
+        // an administrator of one cinema could grant themselves access over the whole tenant.
+        [Fact]
+        public void CommandsThatTargetAScopeMustBeAccessAdministrationRequests()
+        {
+            var offenders = GetCommands()
+                .Where(command => HasProperty(command, "TenantId")
+                    && (HasProperty(command, "PartitionId") || HasProperty(command, "CinemaId")))
+                .Where(command => !typeof(IAccessAdministrationRequest).IsAssignableFrom(command))
+                .Select(command => command.FullName)
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToList();
+
+            offenders.Should().BeEmpty(
+                "a command that targets a scope must implement IAccessAdministrationRequest so its scope and what it grants are checked");
+        }
+
+        private static bool HasProperty(Type type, string name)
+            => type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance) is not null;
+
         private static List<Type> GetCommands()
         {
             var commands = GetSolutionTypes()

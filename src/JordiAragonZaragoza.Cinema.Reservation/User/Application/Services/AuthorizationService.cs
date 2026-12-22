@@ -50,6 +50,94 @@ namespace JordiAragonZaragoza.Cinema.Reservation.User.Application.Services
             return Result.Success();
         }
 
+        public Task<Result> AuthorizeSystemInitiatedAsync(CancellationToken cancellationToken = default)
+        {
+            var currentContext = this.executionContextService.CurrentContext;
+            if (currentContext is null)
+            {
+                return Task.FromResult(Result.Unauthorized("No execution context."));
+            }
+
+            // The executor type is set by the infrastructure (the API middleware always uses Service,
+            // the workers use Worker); it never comes from client input. The actor is irrelevant here:
+            // a reactor propagates the actor of the original event (usually a user).
+            // Not running inside a worker is an expected outcome when the command also declares [Authorize]
+            // (a user takes that path), so it is only logged at debug level: the caller decides whether it is a denial.
+            if (currentContext.ExecutorType != ExecutorType.Worker)
+            {
+                this.logger.LogDebug(
+                    "Actor {ActorId} is not running inside a worker (executor {Executor} of type {ExecutorType}): the system-initiated path does not apply.",
+                    currentContext.ActorId,
+                    currentContext.Executor,
+                    currentContext.ExecutorType.Name);
+
+                return Task.FromResult(Result.Forbidden("Access denied."));
+            }
+
+            return Task.FromResult(Result.Success());
+        }
+
+        public async Task<Result> AuthorizeAccessAdministrationAsync(
+            IAccessAdministrationRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            var currentContext = this.executionContextService.CurrentContext;
+            if (currentContext is null)
+            {
+                return Result.Unauthorized("No user is currently authenticated.");
+            }
+
+            // The system is trusted (it is audited through the execution context); any other actor that is not a
+            // user can not administer access.
+            if (currentContext.ActorType == ActorType.System)
+            {
+                return Result.Success();
+            }
+
+            if (currentContext.ActorType != ActorType.User)
+            {
+                return Result.Forbidden("Access denied.");
+            }
+
+            var userId = currentContext.GetUserActorId();
+            var scopeContext = currentContext.ScopeContext;
+
+            var authorization = await this.userAuthorizationResolver.ResolveAsync(userId, scopeContext, cancellationToken);
+            if (authorization is null)
+            {
+                this.logger.LogWarning(
+                    "User with ID {UserId} has no assignment covering tenant {TenantId}, partition {PartitionId}, and cinema {DomainId}.",
+                    userId,
+                    scopeContext.TenantId,
+                    scopeContext.PartitionId,
+                    scopeContext.DomainId);
+
+                return Result.Forbidden("Access denied.");
+            }
+
+            var denial = AccessAdministrationEvaluator.FindDenial(
+                scopeContext,
+                request.TargetScope,
+                authorization.Roles,
+                authorization.Permissions,
+                request.RolesToGrant,
+                request.PermissionsToGrant);
+
+            if (denial is not null)
+            {
+                this.logger.LogWarning(
+                    "User with ID {UserId} can not administer access: {Reason}.",
+                    userId,
+                    denial);
+
+                return Result.Forbidden("Access denied.");
+            }
+
+            return Result.Success();
+        }
+
         public async Task<Result> AuthorizeAsync(
             IReadOnlyCollection<AuthorizationRequirement> requirements,
             Guid? resourceId,

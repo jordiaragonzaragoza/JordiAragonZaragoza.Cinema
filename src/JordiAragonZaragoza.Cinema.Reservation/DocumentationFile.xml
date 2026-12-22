@@ -96,6 +96,32 @@
             semantics as User.GetRolesFor / User.GetPermissionsFor.
             </summary>
         </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.AccessAdministrationEvaluator">
+            <summary>
+            The rules that keep access administration inside what the caller can administer. Pure logic, no I/O.
+            <list type="bullet">
+            <item><description>The target scope must be inside the scope of the request: a cinema administrator can not act
+            on another cinema, on the partition or on the whole tenant.</description></item>
+            <item><description>The roles granted must be ones that the caller holds or that a role of the caller implies
+            (an Admin can delegate Manager, Customer and Viewer, but not Compliance, which keeps the two-role requirement of
+            the irreversible operations meaningful).</description></item>
+            <item><description>The permissions granted must be ones that the caller holds: nobody delegates a capability
+            that they do not have.</description></item>
+            </list>
+            </summary>
+        </member>
+        <member name="M:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.AccessAdministrationEvaluator.FindDenial(JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces.ScopeContext,JordiAragonZaragoza.SharedKernel.Application.Contracts.Interfaces.ScopeContext,System.Collections.Generic.IReadOnlySet{System.String},System.Collections.Generic.IReadOnlySet{System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Looks for the reason why the caller can not administer the request.
+            </summary>
+            <param name="requestScope">The scope the caller operates in (the scope headers of the request).</param>
+            <param name="targetScope">The scope whose access is changed; null means the whole tenant of the request.</param>
+            <param name="callerRoles">The effective roles of the caller in the scope of the request.</param>
+            <param name="callerPermissions">The effective permissions of the caller in the scope of the request.</param>
+            <param name="rolesToGrant">The roles that the request gives.</param>
+            <param name="permissionsToGrant">The permissions that the request gives.</param>
+            <returns>The reason, or null when the caller can administer the request.</returns>
+        </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.User.Application.Services.EffectiveAuthorization">
             <summary>
             The roles and permissions a user effectively holds for a concrete scope
