@@ -16,6 +16,9 @@
         <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Manager">
             <summary>Cinema operations: showtime lifecycle (schedule, cancel, end).</summary>
         </member>
+        <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.BoxOffice">
+            <summary>Box-office staff: sells and reserves seats on behalf of customers.</summary>
+        </member>
         <member name="F:JordiAragonZaragoza.Cinema.Reservation.Common.Application.Roles.Customer">
             <summary>Moviegoer: reserves and purchases seats and manages their own reservations.</summary>
         </member>
@@ -39,6 +42,24 @@
         </member>
         <member name="M:JordiAragonZaragoza.Cinema.Reservation.Common.Infrastructure.EntityFramework.Projections.Migrations.InitialReadModelMigration.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ReserveSeats.BaseReserveSeatsHandler">
+            <summary>
+            The use case of reserving seats, shared by the two commands that start it: reserving for oneself and reserving on
+            behalf of a customer. They differ in who the owner of the reservation is and who is allowed to ask for it; the
+            owner is decided by the handler of each command and the rest is the same.
+            </summary>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ReserveSeats.ReserveSeatsCommandHandler">
+            <summary>
+            Reserves seats for the user who asks for it: the owner is the actor of the execution context.
+            </summary>
+        </member>
+        <member name="T:JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ReserveSeatsOnBehalf.ReserveSeatsOnBehalfCommandHandler">
+            <summary>
+            Reserves seats in the name of a customer: the owner is the customer of the request. Who is allowed to do it is
+            decided by the authorization of the command; who did it stays in the metadata of the event.
+            </summary>
         </member>
         <member name="T:JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Policies.ReservationOwnerOrAdminPolicy">
             <summary>

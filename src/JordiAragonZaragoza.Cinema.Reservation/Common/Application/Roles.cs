@@ -8,6 +8,9 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Common.Application
         /// <summary>Cinema operations: showtime lifecycle (schedule, cancel, end).</summary>
         public const string Manager = "Manager";
 
+        /// <summary>Box-office staff: sells and reserves seats on behalf of customers.</summary>
+        public const string BoxOffice = "BoxOffice";
+
         /// <summary>Moviegoer: reserves and purchases seats and manages their own reservations.</summary>
         public const string Customer = "Customer";
 

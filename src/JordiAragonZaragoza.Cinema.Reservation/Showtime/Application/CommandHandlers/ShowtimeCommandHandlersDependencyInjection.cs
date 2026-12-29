@@ -6,6 +6,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHan
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ExpireReservedSeats;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.PurchaseReservation;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ReserveSeats;
+    using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ReserveSeatsOnBehalf;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHandlers.ScheduleShowtime;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.Commands;
     using JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.Contracts.Queries;
@@ -23,6 +24,7 @@ namespace JordiAragonZaragoza.Cinema.Reservation.Showtime.Application.CommandHan
             services.AddCommandHandler<CancelReservationCommand, CancelReservationCommandHandler>();
             services.AddCommandHandler<PurchaseReservationCommand, PurchaseReservationCommandHandler>();
             services.AddCommandHandler<ReserveSeatsCommand, ReservationOutputDto, ReserveSeatsCommandHandler>();
+            services.AddCommandHandler<ReserveSeatsOnBehalfCommand, ReservationOutputDto, ReserveSeatsOnBehalfCommandHandler>();
 
             return services;
         }
