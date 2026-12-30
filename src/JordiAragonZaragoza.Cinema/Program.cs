@@ -2,6 +2,7 @@ namespace JordiAragonZaragoza.Cinema
 {
     using Aspire.Hosting;
     using Aspire.Hosting.ApplicationModel;
+    using Aspire.Hosting.Dotnet;
     using JordiAragonZaragoza.Cinema.SharedKernel;
     using Microsoft.Extensions.Configuration;
 
@@ -10,81 +11,61 @@ namespace JordiAragonZaragoza.Cinema
     {
         public static void Main(string[] args)
         {
-            var builder = DistributedApplication.CreateBuilder(args);
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-            var kurrentdb = builder.AddKurrentDB(Constants.ReservationBusinessModelStore)
+            IResourceBuilder<KurrentDBResource> kurrentdb = builder.AddKurrentDB(Constants.ReservationBusinessModelStore)
                                    .WithImageRegistry("docker.io")
                                    .WithImage(Constants.KurrentDbImage, Constants.KurrentDbArmImageTag);
 
-            if (!IsSystemTesting(builder))
-            {
-                kurrentdb.WithDataVolume()
-                         .WithLifetime(ContainerLifetime.Persistent);
-            }
-            else
-            {
-                kurrentdb.WithContainerRuntimeArgs("--tmpfs", "/var/lib/kurrentdb")
+            _ = !IsSystemTesting(builder)
+                ? kurrentdb.WithDataVolume()
+                         .WithLifetime(ContainerLifetime.Persistent)
+                : kurrentdb.WithContainerRuntimeArgs("--tmpfs", "/var/lib/kurrentdb")
                          .WithLifetime(ContainerLifetime.Session);
-            }
 
-            var kurrentdbSeeder = builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Worker_Seeder>(Constants.ReservationWorkerSeeder)
+            IResourceBuilder<DotnetProjectResource> kurrentdbSeeder = builder.AddDotnetProject(Constants.ReservationWorkerSeeder, "../JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder/JordiAragonZaragoza.Cinema.Reservation.Worker.Seeder.csproj")
                                           .WithReference(kurrentdb)
                                           .WaitFor(kurrentdb);
 
-            var postgresServer = builder.AddPostgres(Constants.PostgresServer)
+            IResourceBuilder<PostgresServerResource> postgresServer = builder.AddPostgres(Constants.PostgresServer)
                                         .WithImageTag(Constants.PostgresImageTag)
                                         .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag(Constants.PgAdminTag));
 
-            if (!IsSystemTesting(builder))
-            {
-                postgresServer.WithDataVolume()
-                              .WithLifetime(ContainerLifetime.Persistent);
-            }
-            else
-            {
-                postgresServer.WithContainerRuntimeArgs("--tmpfs", "/var/lib/postgresql")
+            _ = !IsSystemTesting(builder)
+                ? postgresServer.WithDataVolume()
+                              .WithLifetime(ContainerLifetime.Persistent)
+                : postgresServer.WithContainerRuntimeArgs("--tmpfs", "/var/lib/postgresql")
                               .WithLifetime(ContainerLifetime.Session);
-            }
 
-            var cache = builder.AddRedis(Constants.RedisCache)
+            IResourceBuilder<RedisResource> cache = builder.AddRedis(Constants.RedisCache)
                                .WithImageTag(Constants.RedisImageTag)
                                .WithRedisInsight(redisInsight => redisInsight.WithImageTag(Constants.RedisInsightImageTag));
 
-            if (!IsSystemTesting(builder))
-            {
-                cache.WithDataVolume()
-                     .WithLifetime(ContainerLifetime.Persistent);
-            }
-            else
-            {
-                cache.WithContainerRuntimeArgs("--tmpfs", "/data")
+            _ = !IsSystemTesting(builder)
+                ? cache.WithDataVolume()
+                     .WithLifetime(ContainerLifetime.Persistent)
+                : cache.WithContainerRuntimeArgs("--tmpfs", "/data")
                      .WithLifetime(ContainerLifetime.Session);
-            }
 
-            var reservationReadModelDb = postgresServer.AddDatabase(Constants.ReservationReadModelStore);
+            IResourceBuilder<PostgresDatabaseResource> reservationReadModelDb = postgresServer.AddDatabase(Constants.ReservationReadModelStore);
 
-            var reservationWorkerReadModelMigrator = builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Worker_ReadModelMigrator>(Constants.ReservationWorkerReadModelMigrator)
+            IResourceBuilder<DotnetProjectResource> reservationWorkerReadModelMigrator = builder.AddDotnetProject(Constants.ReservationWorkerReadModelMigrator, "../JordiAragonZaragoza.Cinema.Reservation.Worker.ReadModelMigrator/JordiAragonZaragoza.Cinema.Reservation.Worker.ReadModelMigrator.csproj")
                                                           .WithReference(reservationReadModelDb)
                                                           .WaitFor(postgresServer);
 #pragma warning disable ASPIRECERTIFICATES001
-            var keycloak = builder.AddKeycloak(Constants.Keycloak, 8080)
+            IResourceBuilder<KeycloakResource> keycloak = builder.AddKeycloak(Constants.Keycloak, 8080)
                                   .WithoutHttpsCertificate()
                                   .WithOtlpExporter()
                                   .WithImageTag(Constants.KeycloakImageTag)
                                   .WithRealmImport("../../containers/keycloak");
 #pragma warning restore ASPIRECERTIFICATES001
 
-            if (!IsSystemTesting(builder))
-            {
-                keycloak.WithDataVolume()
-                        .WithLifetime(ContainerLifetime.Persistent);
-            }
-            else
-            {
-                keycloak.WithLifetime(ContainerLifetime.Session);
-            }
+            _ = !IsSystemTesting(builder)
+                ? keycloak.WithDataVolume()
+                        .WithLifetime(ContainerLifetime.Persistent)
+                : keycloak.WithLifetime(ContainerLifetime.Session);
 
-            var reservationApiCommand = builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Api_Command>(Constants.ReservationApiCommand)
+            IResourceBuilder<DotnetProjectResource> reservationApiCommand = builder.AddDotnetProject(Constants.ReservationApiCommand, "../JordiAragonZaragoza.Cinema.Reservation.Api.Command/JordiAragonZaragoza.Cinema.Reservation.Api.Command.csproj")
                      .WithReference(kurrentdb)
                      .WaitForCompletion(kurrentdbSeeder)
                      .WithReference(reservationReadModelDb)
@@ -92,20 +73,20 @@ namespace JordiAragonZaragoza.Cinema
                      .WithReference(cache)
                      .WithKeycloakAuthentication(keycloak);
 
-            var reservationApiQuery = builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Api_Query>(Constants.ReservationApiQuery)
+            IResourceBuilder<DotnetProjectResource> reservationApiQuery = builder.AddDotnetProject(Constants.ReservationApiQuery, "../JordiAragonZaragoza.Cinema.Reservation.Api.Query/JordiAragonZaragoza.Cinema.Reservation.Api.Query.csproj")
                      .WithReference(reservationReadModelDb)
                      .WaitForCompletion(reservationWorkerReadModelMigrator)
                      .WithReference(cache)
                      .WithKeycloakAuthentication(keycloak);
 
-            builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Worker_Projector>(Constants.ReservationWorkerProjector)
+            _ = builder.AddDotnetProject(Constants.ReservationWorkerProjector, "../JordiAragonZaragoza.Cinema.Reservation.Worker.Projector/JordiAragonZaragoza.Cinema.Reservation.Worker.Projector.csproj")
                                           .WithReference(kurrentdb)
                                           .WaitFor(kurrentdb)
                                           .WithReference(reservationReadModelDb)
                                           .WaitForCompletion(reservationWorkerReadModelMigrator)
                                           .WithReference(cache);
 
-            builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Worker_Reactor>(Constants.ReservationWorkerReactor)
+            _ = builder.AddDotnetProject(Constants.ReservationWorkerReactor, "../JordiAragonZaragoza.Cinema.Reservation.Worker.Reactor/JordiAragonZaragoza.Cinema.Reservation.Worker.Reactor.csproj")
                      .WithReference(kurrentdb)
                      .WaitForCompletion(kurrentdbSeeder)
 
@@ -114,7 +95,7 @@ namespace JordiAragonZaragoza.Cinema
                      .WaitForCompletion(reservationWorkerReadModelMigrator)
                      .WithReference(cache);
 
-            builder.AddProject<Projects.JordiAragonZaragoza_Cinema_Reservation_Mcp_Gateway>(Constants.ReservationMcpGateway)
+            _ = builder.AddDotnetProject(Constants.ReservationMcpGateway, "../JordiAragonZaragoza.Cinema.Reservation.Mcp.Gateway/JordiAragonZaragoza.Cinema.Reservation.Mcp.Gateway.csproj")
                      .WithReference(reservationApiQuery)
                      .WaitFor(reservationApiQuery)
                      .WithReference(reservationApiCommand)

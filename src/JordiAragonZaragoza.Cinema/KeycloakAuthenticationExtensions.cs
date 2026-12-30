@@ -2,6 +2,7 @@ namespace JordiAragonZaragoza.Cinema
 {
     using Aspire.Hosting;
     using Aspire.Hosting.ApplicationModel;
+    using Aspire.Hosting.Dotnet;
     using JordiAragonZaragoza.Cinema.SharedKernel;
 
     /// <summary>
@@ -10,8 +11,8 @@ namespace JordiAragonZaragoza.Cinema
     /// </summary>
     internal static class KeycloakAuthenticationExtensions
     {
-        public static IResourceBuilder<ProjectResource> WithKeycloakAuthentication(
-            this IResourceBuilder<ProjectResource> builder,
+        public static IResourceBuilder<DotnetProjectResource> WithKeycloakAuthentication(
+            this IResourceBuilder<DotnetProjectResource> builder,
             IResourceBuilder<KeycloakResource> keycloak)
         {
             var authority = ReferenceExpression.Create(
